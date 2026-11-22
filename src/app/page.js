@@ -32,7 +32,11 @@ export default async function Home() {
     price: Number(i.price),
     imageUrl: menuImageUrl(i.image),
   }))
-  const slots = (slotsRes.data ?? []).map((s) => ({ id: s.id, label: formatSlot(s.slot_time) }))
+  const slots = (slotsRes.data ?? []).map((s) => ({
+    id: s.id,
+    value: s.slot_time,
+    label: formatSlot(s.slot_time),
+  }))
 
   const specialItem = items.find((i) => i.is_special) ?? null
   const special = specialItem

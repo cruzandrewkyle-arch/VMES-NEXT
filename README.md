@@ -12,6 +12,8 @@ To seed or restore the menu data for all three stores in one run, apply [`supaba
 
 VMES items in the customer menu also offer optional extra rice (+₱15) and water (+₱20) per serving.
 
+New menu items are available by default; administrators can uncheck **Show on customer menu and allow orders** to hide an item. Apply [`supabase/migrations/20261123004000_default_new_menu_items_available.sql`](./supabase/migrations/20261123004000_default_new_menu_items_available.sql) to set this as the database default. It changes no existing items.
+
 ## Getting Started
 
 First, run the development server:
@@ -27,6 +29,12 @@ bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+## Customer checkout
+
+Apply [`supabase/migrations/20261122000000_customer_checkout.sql`](./supabase/migrations/20261122000000_customer_checkout.sql) to the same Supabase project before enabling customer checkout. It adds campus pickup/delivery and payment details to reservations and a database-validated order function. Customers choose an active time slot and use a `@dlsau.edu.ph` email. GCash payments use the QR shown at checkout and on order confirmation; payments are manually verified by canteen staff, not processed by the app.
+
+Customers may have only one active order at a time. The order history is available from **My orders**; once every reservation in a checkout is marked **Received** by staff, the customer can place another order. Cancelled orders also release the ordering lock.
 
 You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
 

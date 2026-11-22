@@ -21,11 +21,27 @@ function notify(path, message, anchor = '') {
   redirect(`${path}${separator}notice=${encodeURIComponent(message)}${anchor}`)
 }
 
+function menuReturnPath(search, store) {
+  const params = new URLSearchParams()
+  if (search) params.set('search', search.slice(0, 100))
+  if (STORES.includes(store)) params.set('store', store)
+  const query = params.toString()
+  return `/admin/menu${query ? `?${query}` : ''}`
+}
+
 function refreshAdminPages() {
   revalidatePath('/')
   revalidatePath('/admin')
   revalidatePath('/admin/menu')
   revalidatePath('/admin/orders')
+  revalidatePath('/orders')
+  revalidatePath('/checkout')
+}
+
+function refreshOrderPages() {
+  revalidatePath('/admin/orders')
+  revalidatePath('/orders')
+  revalidatePath('/checkout')
 }
 
 export async function updateAccountAccess(formData) {
@@ -102,6 +118,7 @@ export async function saveMenuItem(formData) {
   const file = formData.get('image')
   const id = idText ? Number(idText) : null
   const returnStore = STORES.includes(formText(formData, 'return_store')) ? formText(formData, 'return_store') : ''
+  const returnSearch = formText(formData, 'return_search').slice(0, 100)
 
   if ((idText && (!Number.isSafeInteger(id) || id < 1))
     || name.length < 1 || name.length > 100
@@ -109,7 +126,7 @@ export async function saveMenuItem(formData) {
     || !STORES.includes(store)
     || (isSpecial && !isAvailable)
     || (removeImage && file instanceof File && file.size > 0)) {
-    notify('/admin/menu', 'item-invalid', '#menu-form')
+    notify(menuReturnPath(returnSearch, returnStore), 'item-invalid', '#menu-form')
   }
 
   let oldImage = null
@@ -121,9 +138,9 @@ export async function saveMenuItem(formData) {
       .maybeSingle()
     if (error) {
       console.error('Admin menu item lookup failed:', error.message)
-      notify('/admin/menu', 'item-save-failed', '#menu-form')
+      notify(menuReturnPath(returnSearch, returnStore), 'item-save-failed', '#menu-form')
     }
-    if (!existingItem) notify('/admin/menu', 'item-not-found', '#menu-form')
+    if (!existingItem) notify(menuReturnPath(returnSearch, returnStore), 'item-not-found', '#menu-form')
     oldImage = existingItem.image
   }
 
@@ -133,7 +150,7 @@ export async function saveMenuItem(formData) {
     const uploadResult = await uploadMenuImage(supabase, file)
     if (uploadResult.error) {
       if (uploadResult.detail) console.error('Admin menu image upload failed:', uploadResult.detail)
-      notify('/admin/menu', uploadResult.error, '#menu-form')
+      notify(menuReturnPath(returnSearch, returnStore), uploadResult.error, '#menu-form')
     }
     image = uploadResult.path
     uploadedPath = uploadResult.path
@@ -152,13 +169,12 @@ export async function saveMenuItem(formData) {
   if (error) {
     if (uploadedPath) await removeManagedMenuImage(supabase, uploadedPath)
     console.error('Admin menu item save failed:', error.message)
-    notify('/admin/menu', 'item-save-failed', '#menu-form')
+    notify(menuReturnPath(returnSearch, returnStore), 'item-save-failed', '#menu-form')
   }
 
   if (oldImage && oldImage !== image) await removeManagedMenuImage(supabase, oldImage)
   refreshAdminPages()
-  const returnPath = `/admin/menu${returnStore ? `?store=${encodeURIComponent(returnStore)}` : ''}`
-  notify(returnPath, id ? 'item-updated' : 'item-added', '#menu-list')
+  notify(menuReturnPath(returnSearch, returnStore), id ? 'item-updated' : 'item-added', '#menu-list')
 }
 
 export async function changeMenuItem(formData) {
@@ -166,10 +182,11 @@ export async function changeMenuItem(formData) {
   const id = Number(formText(formData, 'id'))
   const action = formText(formData, 'action')
   const store = STORES.includes(formText(formData, 'store')) ? formText(formData, 'store') : ''
+  const search = formText(formData, 'search').slice(0, 100)
 
   if (!Number.isSafeInteger(id) || id < 1
     || !['delete_item', 'toggle_available', 'toggle_special'].includes(action)) {
-    notify('/admin/menu', 'action-invalid', '#menu-list')
+    notify(menuReturnPath(search, store), 'action-invalid', '#menu-list')
   }
 
   const { data: removedImage, error } = await supabase.rpc('admin_menu_action', {
@@ -179,12 +196,12 @@ export async function changeMenuItem(formData) {
 
   if (error) {
     console.error('Admin menu action failed:', error.message)
-    notify('/admin/menu', error.message.includes('Make the item available') ? 'item-unavailable' : 'action-failed', '#menu-list')
+    notify(menuReturnPath(search, store), error.message.includes('Make the item available') ? 'item-unavailable' : 'action-failed', '#menu-list')
   }
 
   if (action === 'delete_item') await removeManagedMenuImage(supabase, removedImage)
   refreshAdminPages()
-  notify(`/admin/menu${store ? `?store=${encodeURIComponent(store)}` : ''}`, 'item-action-complete', '#menu-list')
+  notify(menuReturnPath(search, store), 'item-action-complete', '#menu-list')
 }
 
 export async function updateReservationStatus(formData) {
@@ -207,7 +224,7 @@ export async function updateReservationStatus(formData) {
     notify('/admin/orders', 'reservation-update-failed', '#orders')
   }
 
-  refreshAdminPages()
+  refreshOrderPages()
   const params = new URLSearchParams()
   for (const key of ['search', 'store', 'status', 'date']) {
     const value = formText(formData, key)

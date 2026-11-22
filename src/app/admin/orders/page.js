@@ -1,5 +1,6 @@
 import { requireAdmin } from '@/lib/admin'
 import AdminNotice from '../_components/AdminNotice'
+import ReservationStatusButton from '../_components/ReservationStatusButton'
 import { updateReservationStatus } from '../actions'
 
 const STORES = ['VMES', 'Siomai House', 'Potato Corner']
@@ -62,7 +63,7 @@ export default async function AdminOrdersPage({ searchParams }) {
 
   let reservationQuery = supabase
     .from('reservations')
-    .select('id, reference_code, user_id, store, pickup_date, pickup_time, status, total_amount, created_at', { count: 'exact' })
+    .select('id, reference_code, user_id, store, pickup_date, pickup_time, status, total_amount, customer_name, customer_email, fulfillment_type, delivery_location, delivery_floor, delivery_room, delivery_instructions, payment_method, created_at', { count: 'exact' })
     .order('pickup_date', { ascending: false })
     .order('pickup_time', { ascending: false })
     .order('created_at', { ascending: false })
@@ -81,7 +82,11 @@ export default async function AdminOrdersPage({ searchParams }) {
       if (profileError) throw profileError
 
       const profileIds = (matchingProfiles ?? []).map((item) => item.id)
-      const searchParts = [`reference_code.ilike.%${term}%`]
+      const searchParts = [
+        `reference_code.ilike.%${term}%`,
+        `customer_name.ilike.%${term}%`,
+        `customer_email.ilike.%${term}%`,
+      ]
       if (profileIds.length) searchParts.push(`user_id.in.(${profileIds.join(',')})`)
       reservationQuery = reservationQuery.or(searchParts.join(','))
     }
@@ -98,7 +103,7 @@ export default async function AdminOrdersPage({ searchParams }) {
   if (page !== requestedPage) {
     let correctedQuery = supabase
       .from('reservations')
-      .select('id, reference_code, user_id, store, pickup_date, pickup_time, status, total_amount, created_at')
+      .select('id, reference_code, user_id, store, pickup_date, pickup_time, status, total_amount, customer_name, customer_email, fulfillment_type, delivery_location, delivery_floor, delivery_room, delivery_instructions, payment_method, created_at')
       .order('pickup_date', { ascending: false })
       .order('pickup_time', { ascending: false })
       .order('created_at', { ascending: false })
@@ -113,7 +118,11 @@ export default async function AdminOrdersPage({ searchParams }) {
           .select('id')
           .or(`full_name.ilike.%${term}%,email.ilike.%${term}%`)
         if (profileError) throw profileError
-        const parts = [`reference_code.ilike.%${term}%`]
+        const parts = [
+          `reference_code.ilike.%${term}%`,
+          `customer_name.ilike.%${term}%`,
+          `customer_email.ilike.%${term}%`,
+        ]
         if (matchingProfiles?.length) parts.push(`user_id.in.(${matchingProfiles.map((item) => item.id).join(',')})`)
         correctedQuery = correctedQuery.or(parts.join(','))
       }
@@ -152,7 +161,7 @@ export default async function AdminOrdersPage({ searchParams }) {
             <div className="hero-text">
               <p className="greeting">VMES administrator</p>
               <h1>Order management</h1>
-              <p className="admin-hero-copy">Find reservations, verify pickup references, and keep order status up to date.</p>
+              <p className="admin-hero-copy">Update each reservation to Received after handing the order to the customer. Customers can order again once all reservations in their order are received.</p>
             </div>
             <form className="admin-search" action="/admin/orders#orders">
               <label className="sr-only" htmlFor="reservation-search">Search by reference, customer or email</label>
@@ -166,7 +175,7 @@ export default async function AdminOrdersPage({ searchParams }) {
             <article className="admin-stat"><span className="admin-stat-icon">▤</span><span className="admin-stat-value">{totalResult.count ?? 0}</span><span className="admin-stat-label">Total reservations</span></article>
             <article className="admin-stat"><span className="admin-stat-icon">◷</span><span className="admin-stat-value">{pendingResult.count ?? 0}</span><span className="admin-stat-label">Awaiting preparation</span></article>
             <article className="admin-stat"><span className="admin-stat-icon">✓</span><span className="admin-stat-value">{readyResult.count ?? 0}</span><span className="admin-stat-label">Ready for pickup</span></article>
-            <article className="admin-stat"><span className="admin-stat-icon">♧</span><span className="admin-stat-value">{collectedResult.count ?? 0}</span><span className="admin-stat-label">Collected</span></article>
+            <article className="admin-stat"><span className="admin-stat-icon">♧</span><span className="admin-stat-value">{collectedResult.count ?? 0}</span><span className="admin-stat-label">Received</span></article>
           </section>
         </div>
       </section>
@@ -196,7 +205,7 @@ export default async function AdminOrdersPage({ searchParams }) {
               <span className="sr-only">Status</span>
               <select name="status" defaultValue={status}>
                 <option value="">All statuses</option>
-                {STATUSES.map((value) => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}
+                {STATUSES.map((value) => <option key={value} value={value}>{value === 'collected' ? 'Received' : value[0].toUpperCase() + value.slice(1)}</option>)}
               </select>
             </label>
             <label>
@@ -209,20 +218,26 @@ export default async function AdminOrdersPage({ searchParams }) {
 
           <div className="admin-table-wrap">
             <table className="admin-user-table orders-table">
-              <thead><tr><th>REFERENCE / CUSTOMER</th><th>STORE</th><th>PICKUP</th><th>ITEMS</th><th>TOTAL</th><th>STATUS</th><th>UPDATE STATUS</th></tr></thead>
+              <thead><tr><th>REFERENCE / CUSTOMER</th><th>STORE</th><th>PICKUP / DELIVERY</th><th>ITEMS</th><th>TOTAL</th><th>PAYMENT</th><th>STATUS</th><th>UPDATE STATUS</th></tr></thead>
               <tbody>
-                {visibleRows.length === 0 && <tr><td className="admin-empty" colSpan="7">No reservations match these filters.</td></tr>}
+                {visibleRows.length === 0 && <tr><td className="admin-empty" colSpan="8">No reservations match these filters.</td></tr>}
                 {visibleRows.map((order) => {
                   const customer = profilesById.get(order.user_id)
                   const nextStatuses = TRANSITIONS[order.status] ?? []
                   return (
                     <tr key={order.id}>
-                      <td><div className="order-customer"><strong>{order.reference_code}</strong><span>{customer?.full_name || 'Customer'}</span><small>{customer?.email || '—'}</small></div></td>
+                      <td><div className="order-customer"><strong>{order.reference_code}</strong><span>{order.customer_name || customer?.full_name || 'Customer'}</span><small>{order.customer_email || customer?.email || '—'}</small></div></td>
                       <td><span className="menu-store-badge">{order.store}</span></td>
-                      <td className="order-pickup">{formatPickup(order.pickup_date, order.pickup_time, { month: 'short', day: 'numeric', year: 'numeric' })}<strong>{formatPickup(order.pickup_date, order.pickup_time, { hour: 'numeric', minute: '2-digit' })}</strong></td>
+                      <td className="order-pickup">
+                        <strong>{order.fulfillment_type === 'delivery' ? 'Delivery' : 'Pickup'}</strong>
+                        {formatPickup(order.pickup_date, order.pickup_time, { month: 'short', day: 'numeric', year: 'numeric' })}
+                        <strong>{formatPickup(order.pickup_date, order.pickup_time, { hour: 'numeric', minute: '2-digit' })}</strong>
+                        {order.fulfillment_type === 'delivery' && <small>{[order.delivery_location, order.delivery_floor, order.delivery_room, order.delivery_instructions].filter(Boolean).join(' · ')}</small>}
+                      </td>
                       <td><div className="order-items">{(itemsByReservation.get(order.id) ?? []).map((item) => <span key={item.id}>{item.item_name} × {item.quantity}</span>)}</div></td>
                       <td className="order-total">₱{Number(order.total_amount).toFixed(2)}</td>
-                      <td><span className={`order-status status-${order.status}`}>{order.status[0].toUpperCase() + order.status.slice(1)}</span></td>
+                      <td>{order.payment_method === 'cash_on_delivery' ? 'Cash on delivery' : order.payment_method === 'cash_on_pickup' ? 'Cash on pickup' : order.payment_method === 'gcash' ? 'GCash' : '—'}</td>
+                      <td><span className={`order-status status-${order.status}`}>{order.status === 'collected' ? 'Received' : order.status[0].toUpperCase() + order.status.slice(1)}</span></td>
                       <td>
                         {nextStatuses.length ? (
                           <div className="order-actions">
@@ -235,7 +250,7 @@ export default async function AdminOrdersPage({ searchParams }) {
                                 <input type="hidden" name="status" value={filters.status} />
                                 <input type="hidden" name="date" value={filters.date} />
                                 <input type="hidden" name="page" value={String(page)} />
-                                <button className={`order-status-button ${nextStatus === 'cancelled' ? 'order-cancel-button' : ''}`} type="submit">{nextStatus[0].toUpperCase() + nextStatus.slice(1)}</button>
+                                <ReservationStatusButton nextStatus={nextStatus} />
                               </form>
                             ))}
                           </div>

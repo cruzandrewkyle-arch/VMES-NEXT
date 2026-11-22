@@ -198,6 +198,7 @@ body:has(.admin-dash) { margin: 0; }
 .order-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .order-status-button { padding: 7px 9px; border: 1px solid #bfe2ca; border-radius: 999px; background: #fff; color: #307345; cursor: pointer; font-family: inherit; font-size: 10px; font-weight: 700; }
 .order-status-button:hover { background: #eff8f1; }
+.order-status-button:disabled { cursor: wait; opacity: .65; }
 .order-status-button.order-cancel-button { border-color: #efcaca; color: #a04e4e; }
 .order-status-button.order-cancel-button:hover { background: #fff4f4; }
 .order-final-label { color: #87938b; font-size: 10px; font-style: italic; }

@@ -372,9 +372,14 @@ export default function MenuBrowser({
         <p className="cp-empty" hidden={cart.length > 0}>Your cart is empty. Tap + on an item to add it.</p>
         <div className="cp-foot">
           <div className="cp-total"><span>Total</span><strong>{peso(total)}</strong></div>
-          {/* /reserve is built in the next step */}
-          <Link className="btn-g" href="/reserve" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: cart.length ? 1 : 0.45, pointerEvents: cart.length ? 'auto' : 'none' }}>
-            Continue to reservation
+          <Link
+            className="btn-g"
+            href="/checkout"
+            aria-disabled={!cart.length}
+            tabIndex={cart.length ? 0 : -1}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: cart.length ? 1 : 0.45, pointerEvents: cart.length ? 'auto' : 'none' }}
+          >
+            Continue to checkout
           </Link>
         </div>
       </div>

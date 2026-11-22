@@ -1,0 +1,91 @@
+'use server'
+
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+
+const EMAIL_PATTERN = /^[^\s@]+@dlsau\.edu\.ph$/i
+const TIME_PATTERN = /^\d{2}:\d{2}(?::\d{2})?$/
+
+function formText(formData, name) {
+  const value = formData.get(name)
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+export async function placeOrder(_previousState, formData) {
+  const supabase = await createClient()
+
+  const name = formText(formData, 'customer_name')
+  const email = formText(formData, 'customer_email')
+  const fulfillment = formText(formData, 'fulfillment_type')
+  const date = formText(formData, 'pickup_date')
+  const time = formText(formData, 'pickup_time')
+  const location = formText(formData, 'delivery_location')
+  const floor = formText(formData, 'delivery_floor')
+  const room = formText(formData, 'delivery_room')
+  const instructions = formText(formData, 'delivery_instructions')
+  const payment = formText(formData, 'payment_method')
+  const cartText = formText(formData, 'cart')
+  let cart
+
+  try {
+    cart = JSON.parse(cartText)
+  } catch {
+    return { error: 'Your cart could not be read. Return to the menu and try again.' }
+  }
+
+  const isDelivery = fulfillment === 'delivery'
+  const validPayment = isDelivery
+    ? ['cash_on_delivery', 'gcash'].includes(payment)
+    : fulfillment === 'pickup' && ['cash_on_pickup', 'gcash'].includes(payment)
+
+  if (name.length < 2 || name.length > 100
+    || !EMAIL_PATTERN.test(email) || email.length > 254
+    || !['pickup', 'delivery'].includes(fulfillment)
+    || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+    || !TIME_PATTERN.test(time)
+    || !validPayment
+    || (isDelivery && (
+      location.length < 2 || location.length > 160
+      || floor.length < 1 || floor.length > 40
+      || room.length < 1 || room.length > 40
+      || instructions.length > 300
+    ))
+    || !Array.isArray(cart) || cart.length < 1 || cart.length > 40) {
+    return { error: 'Please check your contact details, delivery information, and order options.' }
+  }
+
+  const { data, error } = await supabase.rpc('place_customer_order', {
+    p_cart: cart,
+    p_customer_name: name,
+    p_customer_email: email,
+    p_fulfillment_type: fulfillment,
+    p_pickup_date: date,
+    p_pickup_time: time,
+    p_delivery_location: isDelivery ? location : null,
+    p_delivery_floor: isDelivery ? floor : null,
+    p_delivery_room: isDelivery ? room : null,
+    p_delivery_instructions: isDelivery ? instructions : null,
+    p_payment_method: payment,
+  })
+
+  if (error) {
+    console.error('Customer order submission failed:', error.message)
+    if (error.message.toLowerCase().includes('active order')) {
+      return { error: 'You already have an active order. Check My orders and place another after it is received or cancelled.' }
+    }
+    return {
+      error: error.message.toLowerCase().includes('time slot') || error.message.toLowerCase().includes('scheduled')
+        ? 'That time slot is no longer available. Choose another time and try again.'
+        : 'Your order could not be placed. Please review your details or try again.',
+    }
+  }
+
+  const references = (data ?? []).map((order) => order.reference_code).filter(Boolean)
+  if (!references.length) {
+    console.error('Customer order submission returned no reservation references.')
+    return { error: 'Your order could not be confirmed. Please try again.' }
+  }
+
+  const paymentQuery = payment === 'gcash' ? '&payment=gcash' : ''
+  redirect(`/checkout/complete?references=${encodeURIComponent(references.join(','))}${paymentQuery}`)
+}

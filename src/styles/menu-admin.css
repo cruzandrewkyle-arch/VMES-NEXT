@@ -34,6 +34,12 @@
 .menu-primary-button:hover { background: #00a548; }
 
 .menu-list-panel { min-width: 0; }
+.menu-item-search { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 0 26px 17px; color: #53645a; font-size: 12px; font-weight: 700; }
+.menu-item-search select { height: 42px; min-width: 190px; padding: 0 30px 0 12px; border: 1px solid #e1e9e3; border-radius: 9px; background: #fff; color: #405248; font: inherit; font-size: 12px; }
+.menu-item-search input { width: min(100%, 430px); height: 42px; padding: 0 13px; border: 1px solid #e1e9e3; border-radius: 9px; background: #fff; color: #24372b; font: inherit; font-size: 13px; }
+.menu-item-search select:focus-visible, .menu-item-search input:focus-visible { border-color: var(--green); outline: 3px solid rgba(0,177,79,.14); }
+.menu-item-search > a { color: #5b7364; font-size: 11px; }
+.menu-item-search > a:hover { color: var(--green-darker); text-decoration: underline; }
 .menu-store-filter { display: flex; align-items: center; gap: 10px; padding: 0 26px 17px; color: #53645a; font-size: 12px; font-weight: 700; }
 .menu-store-filter select { height: 38px; min-width: 190px; padding: 0 30px 0 12px; border: 1px solid #e1e9e3; border-radius: 9px; background: #fff; color: #405248; font: inherit; font-size: 12px; }
 .menu-filter-button { height: 38px; padding: 0 15px; border-radius: 999px; background: var(--green); color: var(--ink-green); font-size: 11px; font-weight: 800; }
@@ -87,6 +93,9 @@
   .menu-delete-dialog-body { gap: 12px; padding: 22px 18px 19px; }
   .menu-delete-dialog-actions { padding: 12px 16px; }
   .menu-options, .menu-primary-button { grid-column: 1; }
+  .menu-item-search { padding: 0 16px 15px; }
+  .menu-item-search select { flex: 1; min-width: 140px; }
+  .menu-item-search input { flex: 1 1 220px; }
   .menu-store-filter { flex-wrap: wrap; padding: 0 16px 15px; }
   .menu-store-filter select { flex: 1; min-width: 140px; }
   .menu-row-actions { flex-wrap: wrap; min-width: 210px; }

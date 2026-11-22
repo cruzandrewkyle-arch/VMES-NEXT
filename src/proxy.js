@@ -45,6 +45,8 @@ export async function proxy(request) {
     return isProtected ? redirect('/login') : response
   }
 
+  if (isAdminRoute) return response
+
   // Signed in: look up role and status
   const { data: profile } = await supabase
     .from('profiles')
