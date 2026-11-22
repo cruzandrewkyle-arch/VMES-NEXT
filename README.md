@@ -1,5 +1,17 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Admin workspace setup
+
+The Next.js admin area includes the account directory, menu editor, and reservation queue from the PHP application. Before using these screens, apply [`supabase/migrations/20261120230000_admin_workspace.sql`](./supabase/migrations/20261120230000_admin_workspace.sql) to the same Supabase project used by the app (for example, paste it into the Supabase SQL Editor and run it). It adds admin-only policies and database functions for guarded account, menu, and reservation changes, and configures the public `menu` image bucket.
+
+Do not put a Supabase service-role key in the Next.js app or Vercel environment variables exposed to the browser. The admin operations use the signed-in user and database-side admin checks.
+
+## Store menus
+
+To seed or restore the menu data for all three stores in one run, apply [`supabase/migrations/20261121002000_all_store_menus.sql`](./supabase/migrations/20261121002000_all_store_menus.sql) in the Supabase SQL Editor. It adds any missing VMES daily dishes, sets VMES Chicken Adobo to ₱100, replaces Potato Corner's old items with six flavored-fries sizes, and leaves Siomai House with Pork-Shrimp Siomai (₱60) and Gulaman (₱20). Customers can optionally add rice to Pork-Shrimp Siomai for ₱15 per serving. It is safe to run again; the VMES items are not duplicated and the Potato Corner and Siomai House menus are reset to the listed items.
+
+VMES items in the customer menu also offer optional extra rice (+₱15) and water (+₱20) per serving.
+
 ## Getting Started
 
 First, run the development server:

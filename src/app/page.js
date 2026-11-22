@@ -1,69 +1,62 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import '@/styles/dashboard.css'
+import { createClient } from '@/lib/supabase/server'
+import { menuImageUrl, formatSlot } from '@/lib/menu'
+import MenuBrowser from './_components/MenuBrowser'
+import StaticSections, { Footer } from './_components/StaticSections'
 
-export default function Home() {
+const STALLS = [
+  { key: 'VMES',          name: 'Vmes Canteen',  desc: 'Rice meals and drinks',               icon: '🍽️' },
+  { key: 'Siomai House',  name: 'Siomai House',  desc: 'Siomai, dumplings and rice toppings', icon: '🥟' },
+  { key: 'Potato Corner', name: 'Potato Corner', desc: 'Flavored fries and snacks',           icon: '🍟' },
+]
+
+export default async function Home() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  const [itemsRes, slotsRes, profileRes] = await Promise.all([
+    supabase
+      .from('menu_items')
+      .select('id, name, price, store, image, is_special')
+      .eq('is_available', true)
+      .order('is_special', { ascending: false })
+      .order('name'),
+    supabase.from('pickup_slots').select('id, slot_time').eq('is_active', true).order('slot_time'),
+    user
+      ? supabase.from('profiles').select('full_name, account_type').eq('id', user.id).single()
+      : Promise.resolve({ data: null }),
+  ])
+
+  const items = (itemsRes.data ?? []).map((i) => ({
+    ...i,
+    price: Number(i.price),
+    imageUrl: menuImageUrl(i.image),
+  }))
+  const slots = (slotsRes.data ?? []).map((s) => ({ id: s.id, label: formatSlot(s.slot_time) }))
+
+  const specialItem = items.find((i) => i.is_special) ?? null
+  const special = specialItem
+    ? { ...specialItem, stallName: STALLS.find((s) => s.key === specialItem.store)?.name ?? specialItem.store }
+    : null
+
+  const hour = Number(
+    new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', hour12: false })
+  ) % 24
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.js</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+    <MenuBrowser
+      stalls={STALLS}
+      items={items}
+      special={special}
+      slots={slots}
+      greeting={greeting}
+      isGuest={!user}
+      profile={profileRes.data}
+      loadError={Boolean(itemsRes.error)}
+      footer={<Footer />}
+    >
+      <StaticSections />
+    </MenuBrowser>
+  )
 }

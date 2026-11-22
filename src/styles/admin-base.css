@@ -1,0 +1,46 @@
+/* VMES admin base styles. Load order: dashboard.css, admin-base.css, admin.css, menu-admin.css */
+
+:root {
+  --green: #00B14F;
+  --green-dark: #00873C;
+  --green-darker: #00692F;
+  --ink: #1C1C1C;
+  --ink-green: #0A2A14;
+  --mint: #E6F7EC;
+  --card-shadow: 0 2px 12px rgba(10, 42, 20, .08);
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+.container { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+
+.topnav { position: relative; z-index: 20; background: #fff; border-bottom: 1px solid #E3E5E8; }
+.topnav-inner { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 24px; min-height: 76px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand img { width: 48px; height: 48px; border-radius: 50%; object-fit: contain; background: #fff; }
+.brand-text { display: flex; flex-direction: column; font-size: 22px; font-weight: 800; line-height: 1.1; }
+.brand-text small { font-size: 12px; font-weight: 500; color: #4B5563; }
+.nav-links { display: flex; justify-content: center; gap: 28px; }
+.nav-links a { padding: 12px 4px; border-bottom: 3px solid transparent; color: #4B5563; font-size: 15px; font-weight: 700; }
+.nav-links a:hover { color: var(--green-darker); }
+.nav-links a.active { color: var(--green-darker); border-bottom-color: var(--green); }
+.user-info { display: flex; flex-direction: column; line-height: 1.2; }
+.user-info small { color: #4B5563; }
+
+.hero { background: var(--green); color: var(--ink-green); padding-bottom: 0; }
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
+.hero h1 { margin-top: 4px; color: var(--ink-green); font-weight: 800; line-height: 1.1; }
+.greeting { font-weight: 500; }
+
+.admin-hero .admin-stats { position: relative; z-index: 2; margin-bottom: calc(var(--hero-overlap, 0px) * -1); }
+.admin-hero + .admin-content { padding-top: 66px; }
+
+@media (max-width: 860px) {
+  .container { padding: 0 20px; }
+  .topnav-inner { grid-template-columns: 1fr auto; gap: 8px 16px; padding-top: 10px; }
+  .nav-links { grid-column: 1 / -1; order: 3; justify-content: flex-start; overflow-x: auto; gap: 20px; }
+  .admin-hero + .admin-content { padding-top: 30px; }
+}
