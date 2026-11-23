@@ -260,7 +260,7 @@ begin
     end loop;
 
     v_reference_code := 'VMES-' || pg_catalog.upper(
-      pg_catalog.substr(pg_catalog.replace(pg_catalog.gen_random_uuid()::text, '-', ''), 1, 10)
+      pg_catalog.substr(pg_catalog.replace(pg_catalog.gen_random_uuid()::text, '-', ''), 1, 6)
     );
     insert into public.reservations (
       reference_code, order_group_id, user_id, store, pickup_date, pickup_time, total_amount,

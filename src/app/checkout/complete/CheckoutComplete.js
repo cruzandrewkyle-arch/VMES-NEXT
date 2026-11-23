@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 
-export default function CheckoutComplete({ references, isGcash }) {
+export default function CheckoutComplete({ references, orders, isGcash }) {
   useEffect(() => {
     try {
       localStorage.removeItem('vmes_cart')
@@ -23,6 +23,27 @@ export default function CheckoutComplete({ references, isGcash }) {
           <div className="checkout-references">
             <strong>{references.length > 1 ? 'Reservation references' : 'Reservation reference'}</strong>
             {references.map((reference) => <span key={reference}>{reference}</span>)}
+          </div>
+        )}
+        {orders.length > 0 && (
+          <div className="checkout-received-orders">
+            <strong>Your orders</strong>
+            {orders.map((order) => (
+              <section key={order.referenceCode}>
+                <header>
+                  <span>{order.store}</span>
+                  <b>₱{order.total.toFixed(2)}</b>
+                </header>
+                <ul>
+                  {order.items.map((item, index) => (
+                    <li key={`${order.referenceCode}-${index}`}>
+                      <span>{item.quantity} × {item.name}</span>
+                      <b>₱{item.lineTotal.toFixed(2)}</b>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
           </div>
         )}
         {isGcash ? (
