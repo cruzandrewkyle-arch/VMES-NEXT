@@ -54,8 +54,37 @@ export async function placeOrder(_previousState, formData) {
     return { error: 'Please check your contact details, delivery information, and order options.' }
   }
 
-  const { data, error } = await supabase.rpc('place_customer_order', {
-    p_cart: cart,
+  const orderCart = []
+  for (const item of cart) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { error: 'Your cart contains an invalid item. Return to the menu and try again.' }
+    }
+
+    const addOns = item.addOns && typeof item.addOns === 'object' && !Array.isArray(item.addOns)
+      ? item.addOns
+      : {}
+    const drinks = addOns.drinks ?? []
+    if (!Array.isArray(drinks) || drinks.length > 14) {
+      return { error: 'Your selected drinks are invalid. Return to the menu and try again.' }
+    }
+
+    const drinkIds = []
+    for (const drink of drinks) {
+      const drinkId = Number(drink?.id)
+      if (!Number.isSafeInteger(drinkId) || drinkId < 1 || drinkIds.includes(drinkId)) {
+        return { error: 'Your selected drinks are invalid. Return to the menu and try again.' }
+      }
+      drinkIds.push(drinkId)
+    }
+
+    orderCart.push({
+      ...item,
+      addOns: { ...addOns, drinks: drinkIds.map(String) },
+    })
+  }
+
+  const { data, error } = await supabase.rpc('place_customer_order_with_drinks', {
+    p_cart: orderCart,
     p_customer_name: name,
     p_customer_email: email,
     p_fulfillment_type: fulfillment,
@@ -72,6 +101,12 @@ export async function placeOrder(_previousState, formData) {
     console.error('Customer order submission failed:', error.message)
     if (error.message.toLowerCase().includes('active order')) {
       return { error: 'You already have an active order. Check My orders and place another after it is received or cancelled.' }
+    }
+    if (error.message.toLowerCase().includes('too many items after adding drinks')) {
+      return { error: 'Your order has too many items after adding drinks. Remove some drinks or meals and try again.' }
+    }
+    if (error.message.toLowerCase().includes('drink')) {
+      return { error: 'A selected drink is no longer available. Return to the menu and update your choices.' }
     }
     return {
       error: error.message.toLowerCase().includes('time slot') || error.message.toLowerCase().includes('scheduled')

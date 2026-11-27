@@ -25,9 +25,16 @@ const getServerCartSnapshot = () => '[]'
 const subscribeToHydration = () => () => {}
 const getHydrationSnapshot = () => true
 const getServerHydrationSnapshot = () => false
+const selectedDrinks = (addOns = {}) => Array.isArray(addOns.drinks) ? addOns.drinks : []
 const itemTotal = (item) => item.price
   + (item.addOns?.extraRice ? EXTRA_RICE_PRICE : 0)
   + (item.addOns?.water ? WATER_PRICE : 0)
+  + selectedDrinks(item.addOns).reduce((total, drink) => total + drink.price, 0)
+const addOnLabels = (addOns = {}) => [
+  addOns.extraRice && 'Extra rice',
+  addOns.water && 'Water',
+  ...selectedDrinks(addOns).map((drink) => drink.name),
+].filter(Boolean)
 
 export default function CheckoutForm({ slots, today, initialName, initialEmail }) {
   const cartSnapshot = useSyncExternalStore(subscribeToCart, getCartSnapshot, getServerCartSnapshot)
@@ -51,6 +58,19 @@ export default function CheckoutForm({ slots, today, initialName, initialEmail }
           addOns: {
             extraRice: item.addOns?.extraRice === true,
             water: item.addOns?.water === true,
+            drinks: Array.isArray(item.addOns?.drinks)
+              ? item.addOns.drinks
+                  .filter((drink) => drink
+                    && Number.isSafeInteger(Number(drink.id))
+                    && Number(drink.id) > 0
+                    && typeof drink.name === 'string'
+                    && Number.isFinite(Number(drink.price)))
+                  .map((drink) => ({
+                    id: Number(drink.id),
+                    name: drink.name,
+                    price: Number(drink.price),
+                  }))
+              : [],
           },
           flavors: Array.isArray(item.flavors) ? item.flavors.filter((flavor) => typeof flavor === 'string') : [],
         }))
@@ -152,11 +172,11 @@ export default function CheckoutForm({ slots, today, initialName, initialEmail }
           {(fulfillment === 'pickup'
             ? [
                 { value: 'cash_on_pickup', title: 'Cash on pickup', description: 'Pay when you collect your order' },
-                { value: 'gcash', title: 'GCash', description: 'Scan the QR after placing your order' },
+                { value: 'gcash', title: 'GCash / Maya', description: 'Pay online with either wallet' },
               ]
             : [
                 { value: 'cash_on_delivery', title: 'Cash on delivery', description: 'Pay when your order arrives' },
-                { value: 'gcash', title: 'GCash', description: 'Scan the QR after placing your order' },
+                { value: 'gcash', title: 'GCash / Maya', description: 'Pay online with either wallet' },
               ]
           ).map((option) => (
             <label className={`checkout-choice${payment === option.value ? ' selected' : ''}`} key={option.value}>
@@ -169,11 +189,24 @@ export default function CheckoutForm({ slots, today, initialName, initialEmail }
         {payment === 'gcash' && (
           <div className="checkout-gcash">
             <div>
-              <strong>Pay with GCash</strong>
-              <p>After placing your order, scan this QR and send {peso(total)}. Your reservation reference will appear on the confirmation screen.</p>
+              <strong>Pay with GCash or Maya</strong>
+              <p>Send {peso(total)} to Marlyn Doroja. Scan either QR code below, then include your reservation reference if prompted.</p>
             </div>
-            <Image className="checkout-gcash-qr" src="/gcash-qr.png" alt="GCash payment QR code" width={348} height={348} />
-            <p className="checkout-note">Verify the recipient in GCash before sending. Payment is confirmed by canteen staff.</p>
+            <div className="checkout-wallet-details">
+              <strong>Recipient: Marlyn Doroja</strong>
+              <a href="tel:+639274555816">+63 927 455 5816</a>
+            </div>
+            <div className="checkout-wallet-qr-grid">
+              <figure className="checkout-wallet-qr-card">
+                <figcaption>GCash</figcaption>
+                <Image className="checkout-wallet-qr" src="/gcash-qr.png" alt="Marlyn's GCash payment QR code" width={640} height={640} />
+              </figure>
+              <figure className="checkout-wallet-qr-card">
+                <figcaption>Maya (PayMaya)</figcaption>
+                <Image className="checkout-wallet-qr" src="/maya-qr.png" alt="Marlyn's Maya payment QR code" width={528} height={528} />
+              </figure>
+            </div>
+            <p className="checkout-note">Verify Marylyn Doroja as the recipient before sending. Payment is confirmed by canteen staff.</p>
           </div>
         )}
       </section>
@@ -185,8 +218,8 @@ export default function CheckoutForm({ slots, today, initialName, initialEmail }
             <li key={`${item.id}-${index}`}>
               <span>
                 <strong>{item.qty} × {item.name}</strong>
-                {(item.addOns?.extraRice || item.addOns?.water) && (
-                  <small>{[item.addOns.extraRice && 'Extra rice', item.addOns.water && 'Water'].filter(Boolean).join(' + ')}</small>
+                {addOnLabels(item.addOns).length > 0 && (
+                  <small>{addOnLabels(item.addOns).join(' + ')}</small>
                 )}
                 {item.flavors?.length > 0 && <small>Flavors: {item.flavors.join(', ')}</small>}
               </span>

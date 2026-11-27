@@ -49,10 +49,23 @@ export default function CheckoutComplete({ references, orders, isGcash }) {
         {isGcash ? (
           <div className="checkout-gcash checkout-gcash-complete">
             <div>
-              <strong>Pay with GCash</strong>
-              <p>Scan the QR, send the exact total shown at checkout, and include your reservation reference in the transfer message if prompted. Show the payment confirmation to canteen staff.</p>
+              <strong>Pay with GCash or Maya</strong>
+              <p>Send your exact order total to Marlyn Doroja. Scan either QR code below, include your reservation reference if prompted, and show the payment confirmation to canteen staff.</p>
             </div>
-            <Image className="checkout-gcash-qr" src="/gcash-qr.png" alt="GCash payment QR code" width={348} height={348} />
+            <div className="checkout-wallet-details">
+              <strong>Recipient: Marlyn Doroja</strong>
+              <a href="tel:+639274555816">+63 927 455 5816</a>
+            </div>
+            <div className="checkout-wallet-qr-grid">
+              <figure className="checkout-wallet-qr-card">
+                <figcaption>GCash</figcaption>
+                <Image className="checkout-wallet-qr" src="/gcash-qr.png" alt="Marlyn's GCash payment QR code" width={640} height={640} />
+              </figure>
+              <figure className="checkout-wallet-qr-card">
+                <figcaption>Maya (PayMaya)</figcaption>
+                <Image className="checkout-wallet-qr" src="/maya-qr.png" alt="Marlyn's Maya payment QR code" width={528} height={528} />
+              </figure>
+            </div>
             <p className="checkout-note">Your order is not marked paid until staff confirms the transfer.</p>
           </div>
         ) : (

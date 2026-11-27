@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin'
 
-const STORES = ['VMES', 'Siomai House', 'Potato Corner']
+const STORES = ['VMES', 'Siomai House', 'Potato Corner', 'Tender Juicy']
 const IMAGE_TYPES = new Map([
   ['image/jpeg', 'jpg'],
   ['image/png', 'png'],

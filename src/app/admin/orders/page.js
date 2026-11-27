@@ -3,7 +3,7 @@ import AdminNotice from '../_components/AdminNotice'
 import ReservationStatusButton from '../_components/ReservationStatusButton'
 import { updateReservationStatus } from '../actions'
 
-const STORES = ['VMES', 'Siomai House', 'Potato Corner']
+const STORES = ['VMES', 'Siomai House', 'Potato Corner', 'Tender Juicy']
 const STATUSES = ['pending', 'preparing', 'ready', 'collected', 'cancelled']
 const TRANSITIONS = {
   pending: ['preparing', 'cancelled'],
@@ -236,7 +236,7 @@ export default async function AdminOrdersPage({ searchParams }) {
                       </td>
                       <td><div className="order-items">{(itemsByReservation.get(order.id) ?? []).map((item) => <span key={item.id}>{item.item_name} × {item.quantity}</span>)}</div></td>
                       <td className="order-total">₱{Number(order.total_amount).toFixed(2)}</td>
-                      <td>{order.payment_method === 'cash_on_delivery' ? 'Cash on delivery' : order.payment_method === 'cash_on_pickup' ? 'Cash on pickup' : order.payment_method === 'gcash' ? 'GCash' : '—'}</td>
+                      <td>{order.payment_method === 'cash_on_delivery' ? 'Cash on delivery' : order.payment_method === 'cash_on_pickup' ? 'Cash on pickup' : order.payment_method === 'gcash' ? 'GCash / Maya' : '—'}</td>
                       <td><span className={`order-status status-${order.status}`}>{order.status === 'collected' ? 'Received' : order.status[0].toUpperCase() + order.status.slice(1)}</span></td>
                       <td>
                         {nextStatuses.length ? (

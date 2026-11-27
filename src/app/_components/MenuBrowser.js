@@ -26,18 +26,27 @@ const POTATO_CORNER_SIZES = {
   'Flavored Fries - Tera': { size: 'Tera', flavorCount: 3 },
 }
 const peso = (n) => '₱' + n.toFixed(2)
+const selectedDrinks = (addOns = {}) => Array.isArray(addOns.drinks) ? addOns.drinks : []
 const addOnPrice = (addOns = {}) =>
-  (addOns.extraRice ? EXTRA_RICE_PRICE : 0) + (addOns.water ? WATER_PRICE : 0)
+  (addOns.extraRice ? EXTRA_RICE_PRICE : 0)
+  + (addOns.water ? WATER_PRICE : 0)
+  + selectedDrinks(addOns).reduce((total, drink) => total + Number(drink.price), 0)
+const addOnLabels = (addOns = {}) => [
+  addOns.extraRice && 'Extra rice',
+  addOns.water && 'Water',
+  ...selectedDrinks(addOns).map((drink) => drink.name),
+].filter(Boolean)
 const cartItemKey = (item) =>
   JSON.stringify([
     item.id,
     item.addOns?.extraRice ? 1 : 0,
     item.addOns?.water ? 1 : 0,
+    selectedDrinks(item.addOns).map((drink) => drink.id).sort((a, b) => a - b),
     [...(item.flavors ?? [])].sort(),
   ])
 
 export default function MenuBrowser({
-  stalls, items, special, slots, greeting, isGuest, profile, loadError, footer, children,
+  stalls, items, drinkAddOns, special, slots, greeting, isGuest, profile, loadError, footer, children,
 }) {
   const [stall, setStall] = useState(stalls[0].key)
   const [query, setQuery] = useState('')
@@ -46,7 +55,7 @@ export default function MenuBrowser({
   const [cartOpen, setCartOpen] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
   const [addOnItem, setAddOnItem] = useState(null)
-  const [addOns, setAddOns] = useState({ extraRice: false, water: false })
+  const [addOns, setAddOns] = useState({ extraRice: false, drinks: [] })
   const [flavorItem, setFlavorItem] = useState(null)
   const [selectedFlavors, setSelectedFlavors] = useState([])
   const [bump, setBump] = useState(false)
@@ -93,11 +102,11 @@ export default function MenuBrowser({
     if (item.store === 'VMES'
       || (item.store === 'Siomai House' && item.name.toLowerCase() === 'pork-shrimp siomai')) {
       setAddOnItem(item)
-      setAddOns({ extraRice: false, water: false })
+      setAddOns({ extraRice: false, drinks: [] })
       return
     }
 
-    confirmAddToCart(item, { extraRice: false, water: false })
+    confirmAddToCart(item, { extraRice: false, drinks: [] })
   }
 
   function confirmAddToCart(item, selectedAddOns, flavors = []) {
@@ -350,9 +359,9 @@ export default function MenuBrowser({
               <div className="ci-info">
                 <strong>{it.name}</strong>
                 <span>{peso(it.price + addOnPrice(it.addOns))} each</span>
-                {(it.addOns?.extraRice || it.addOns?.water) && (
+                {addOnLabels(it.addOns).length > 0 && (
                   <small className="ci-addons">
-                    Includes {[it.addOns.extraRice && 'Extra rice', it.addOns.water && 'Water'].filter(Boolean).join(' + ')}
+                    Includes {addOnLabels(it.addOns).join(' + ')}
                   </small>
                 )}
                 {it.flavors?.length > 0 && (
@@ -406,14 +415,27 @@ export default function MenuBrowser({
                 />
               </label>
               {addOnItem.store === 'VMES' && (
-                <label className="addon-choice">
-                  <span><strong>Water</strong><small>₱20.00 per serving</small></span>
-                  <input
-                    type="checkbox"
-                    checked={addOns.water}
-                    onChange={(event) => setAddOns((currentAddOns) => ({ ...currentAddOns, water: event.target.checked }))}
-                  />
-                </label>
+                <>
+                  <p className="addon-group-title">Drinks <small>Select any; each is charged per serving.</small></p>
+                  {drinkAddOns.map((drink) => {
+                    const selected = addOns.drinks.some((selectedDrink) => selectedDrink.id === drink.id)
+                    return (
+                      <label className="addon-choice" key={drink.id}>
+                        <span><strong>{drink.name}</strong><small>{peso(drink.price)} per serving</small></span>
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          onChange={(event) => setAddOns((currentAddOns) => ({
+                            ...currentAddOns,
+                            drinks: event.target.checked
+                              ? [...currentAddOns.drinks, drink]
+                              : currentAddOns.drinks.filter((selectedDrink) => selectedDrink.id !== drink.id),
+                          }))}
+                        />
+                      </label>
+                    )
+                  })}
+                </>
               )}
             </div>
             <div className="addon-actions">
@@ -468,7 +490,7 @@ export default function MenuBrowser({
                 type="button"
                 className="btn-g"
                 disabled={selectedFlavors.length !== selectedPotatoCornerSize.flavorCount}
-                onClick={() => confirmAddToCart(flavorItem, { extraRice: false, water: false }, selectedFlavors)}
+                onClick={() => confirmAddToCart(flavorItem, { extraRice: false, drinks: [] }, selectedFlavors)}
               >
                 {selectedFlavors.length === selectedPotatoCornerSize.flavorCount
                   ? `Add to cart · ${peso(Number(flavorItem.price))}`

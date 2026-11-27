@@ -10,7 +10,11 @@ Do not put a Supabase service-role key in the Next.js app or Vercel environment 
 
 To seed or restore the menu data for all three stores in one run, apply [`supabase/migrations/20261121002000_all_store_menus.sql`](./supabase/migrations/20261121002000_all_store_menus.sql) in the Supabase SQL Editor. It adds any missing VMES daily dishes, sets VMES Chicken Adobo to ₱100, replaces Potato Corner's old items with six flavored-fries sizes, and leaves Siomai House with Pork-Shrimp Siomai (₱60) and Gulaman (₱20). Customers can optionally add rice to Pork-Shrimp Siomai for ₱15 per serving. It is safe to run again; the VMES items are not duplicated and the Potato Corner and Siomai House menus are reset to the listed items.
 
-VMES items in the customer menu also offer optional extra rice (+₱15) and water (+₱20) per serving.
+To add the Tender Juicy stall and its breakfast, hotdog, and sandwich menu, apply [`supabase/migrations/20261127002000_add_tender_juicy_store.sql`](./supabase/migrations/20261127002000_add_tender_juicy_store.sql) first, then [`supabase/migrations/20261127003000_tender_juicy_menu_and_orders.sql`](./supabase/migrations/20261127003000_tender_juicy_menu_and_orders.sql). The second migration seeds or updates its 20 items and enables admin editing and customer checkout for the new stall.
+
+To set up VMES drink extras, apply [`supabase/migrations/20261127000000_vmes_drinks_menu.sql`](./supabase/migrations/20261127000000_vmes_drinks_menu.sql), then [`supabase/migrations/20261127001000_vmes_drink_extras.sql`](./supabase/migrations/20261127001000_vmes_drink_extras.sql). The drinks appear as selectable add-ons when adding a VMES meal, not as standalone menu items. Customers can select multiple drinks per meal; each is charged per serving. Bottled water (big) is ₱25 and small is ₱20. Soda in Can, Bottled Soda, and the old un-sized bottled-water item are hidden.
+
+VMES items in the customer menu also offer optional extra rice (+₱15) per serving.
 
 New menu items are available by default; administrators can uncheck **Show on customer menu and allow orders** to hide an item. Apply [`supabase/migrations/20261123004000_default_new_menu_items_available.sql`](./supabase/migrations/20261123004000_default_new_menu_items_available.sql) to set this as the database default. It changes no existing items.
 

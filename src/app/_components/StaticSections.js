@@ -22,7 +22,7 @@ function Icon({ children }) {
 }
 
 const STEPS = [
-  ['Choose a stall', 'Pick Vmes Canteen, Siomai House or Potato Corner.', <path key="a" d="M4 6h16M4 12h16M4 18h10" />],
+  ['Choose a stall', 'Pick Vmes Canteen, Siomai House, Potato Corner or Tender Juicy.', <path key="a" d="M4 6h16M4 12h16M4 18h10" />],
   ['Add to cart', 'Tap the green + button on each item you want.', <g key="b"><path d="M6 7h12l-1 13H7L6 7z" /><path d="M9 7a3 3 0 0 1 6 0" /></g>],
   ['Select a delivery time', 'Pick an available time slot that fits your class schedule.', <g key="c"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></g>],
   ['Confirm your order', 'Review your items and delivery time, then confirm. A QR code is issued.', <g key="d"><circle cx="12" cy="12" r="9" /><path d="M8 12.5l3 3 5-6" /></g>],
@@ -52,11 +52,11 @@ export default function StaticSections() {
           <div className="about-main">
             <span className="eyebrow">About VMES</span>
             <h2>Convenient campus dining for the DLSAU community</h2>
-            <p>VMES is the official canteen reservation system of De La Salle Araneta University. It enables students, faculty and staff to view the menus of Vmes Canteen, Siomai House and Potato Corner, reserve their orders in advance, and receive them at a chosen time, verified by a personal QR code.</p>
+            <p>VMES is the official canteen reservation system of De La Salle Araneta University. It enables students, faculty and staff to view the menus of Vmes Canteen, Siomai House, Potato Corner and Tender Juicy, reserve their orders in advance, and receive them at a chosen time, verified by a personal QR code.</p>
             <p>Our commitment is simple: less waiting in line, more time for learning, and a well-prepared meal for every member of the community.</p>
           </div>
           <ul className="about-facts">
-            <li><strong>3</strong><span>Partner stalls</span></li>
+            <li><strong>4</strong><span>Partner stalls</span></li>
             <li><strong>QR</strong><span>Verified orders</span></li>
             <li><strong>5</strong><span>Simple steps to order</span></li>
           </ul>

@@ -8,18 +8,27 @@ const STALLS = [
   { key: 'VMES',          name: 'Vmes Canteen',  desc: 'Rice meals and drinks',               icon: '🍽️' },
   { key: 'Siomai House',  name: 'Siomai House',  desc: 'Siomai, dumplings and rice toppings', icon: '🥟' },
   { key: 'Potato Corner', name: 'Potato Corner', desc: 'Flavored fries and snacks',           icon: '🍟' },
+  { key: 'Tender Juicy',  name: 'Tender Juicy',  desc: 'Breakfast, hotdogs and sandwiches',    icon: '🌭' },
 ]
 
 export default async function Home() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const [itemsRes, slotsRes, profileRes] = await Promise.all([
+  const [itemsRes, drinksRes, slotsRes, profileRes] = await Promise.all([
     supabase
       .from('menu_items')
       .select('id, name, price, store, image, is_special')
       .eq('is_available', true)
+      .eq('is_addon', false)
       .order('is_special', { ascending: false })
+      .order('name'),
+    supabase
+      .from('menu_items')
+      .select('id, name, price')
+      .eq('store', 'VMES')
+      .eq('is_available', true)
+      .eq('is_addon', true)
       .order('name'),
     supabase.from('pickup_slots').select('id, slot_time').eq('is_active', true).order('slot_time'),
     user
@@ -31,6 +40,11 @@ export default async function Home() {
     ...i,
     price: Number(i.price),
     imageUrl: menuImageUrl(i.image),
+  }))
+  const drinkAddOns = (drinksRes.data ?? []).map((drink) => ({
+    ...drink,
+    id: Number(drink.id),
+    price: Number(drink.price),
   }))
   const slots = (slotsRes.data ?? []).map((s) => ({
     id: s.id,
@@ -52,12 +66,13 @@ export default async function Home() {
     <MenuBrowser
       stalls={STALLS}
       items={items}
+      drinkAddOns={drinkAddOns}
       special={special}
       slots={slots}
       greeting={greeting}
       isGuest={!user}
       profile={profileRes.data}
-      loadError={Boolean(itemsRes.error)}
+      loadError={Boolean(itemsRes.error || drinksRes.error)}
       footer={<Footer />}
     >
       <StaticSections />

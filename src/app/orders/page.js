@@ -14,7 +14,7 @@ const STATUS_LABELS = {
 const PAYMENT_LABELS = {
   cash_on_delivery: 'Cash on delivery',
   cash_on_pickup: 'Cash on pickup',
-  gcash: 'GCash',
+  gcash: 'GCash / Maya',
 }
 
 function formatOrderDate(value) {

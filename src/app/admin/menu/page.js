@@ -7,7 +7,7 @@ import ConfirmMenuDelete from '../_components/ConfirmMenuDelete'
 import MenuFilters from './MenuFilters'
 import { changeMenuItem, saveMenuItem } from '../actions'
 
-const STORES = ['VMES', 'Siomai House', 'Potato Corner']
+const STORES = ['VMES', 'Siomai House', 'Potato Corner', 'Tender Juicy']
 
 export default async function AdminMenuPage({ searchParams }) {
   const { supabase } = await requireAdmin()
@@ -26,6 +26,7 @@ export default async function AdminMenuPage({ searchParams }) {
       .from('menu_items')
       .select('id, name, price, store, image, is_available, is_special')
       .eq('id', editId)
+      .eq('is_addon', false)
       .maybeSingle()
     if (error) throw error
     editItem = data
@@ -34,6 +35,7 @@ export default async function AdminMenuPage({ searchParams }) {
   let menuQuery = supabase
     .from('menu_items')
     .select('id, name, price, store, image, is_available, is_special')
+    .eq('is_addon', false)
     .order('is_special', { ascending: false })
     .order('store')
     .order('name')
