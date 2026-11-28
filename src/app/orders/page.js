@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import ConfirmDeleteButton from '../_components/ConfirmDeleteButton'
+import { hideOrderFromHistory } from './actions'
 import '@/styles/dashboard.css'
 
 const ACTIVE_STATUSES = ['pending', 'preparing', 'ready']
@@ -40,6 +42,7 @@ function formatSchedule(date, time) {
 }
 
 export default async function OrdersPage({ searchParams }) {
+  const params = await searchParams
   const supabase = await createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError && authError.name !== 'AuthSessionMissingError') throw authError
@@ -50,6 +53,7 @@ export default async function OrdersPage({ searchParams }) {
       .from('reservations')
       .select('id, order_group_id, reference_code, store, pickup_date, pickup_time, status, total_amount, customer_name, customer_email, fulfillment_type, delivery_location, delivery_floor, delivery_room, delivery_instructions, payment_method, created_at')
       .eq('user_id', user.id)
+      .is('customer_hidden_at', null)
       .order('created_at', { ascending: false })
       .limit(100),
     supabase
@@ -100,6 +104,9 @@ export default async function OrdersPage({ searchParams }) {
         <p className="checkout-kicker">ORDER HISTORY</p>
         <h1>My orders</h1>
         <p className="checkout-intro">Track your current order and review previous reservations.</p>
+        {params?.notice === 'order-hidden' && <p className="customer-order-notice" role="status">Order removed from your history.</p>}
+        {params?.notice === 'order-not-removable' && <p className="customer-order-notice error" role="alert">Only completed or cancelled orders can be removed.</p>}
+        {params?.notice === 'order-hide-failed' && <p className="customer-order-notice error" role="alert">The order could not be removed. Refresh and try again.</p>}
 
         {activeResult.data && (
           <div className="customer-order-alert" role="status">
@@ -113,6 +120,7 @@ export default async function OrdersPage({ searchParams }) {
             {orders.map((order) => {
               const rows = order.reservations
               const isActive = rows.some((reservation) => ACTIVE_STATUSES.includes(reservation.status))
+              const canHide = rows.every((reservation) => ['collected', 'cancelled'].includes(reservation.status))
               const orderTotal = rows.reduce((total, reservation) => total + Number(reservation.total_amount), 0)
               return (
                 <article className="customer-order-card" key={order.id}>
@@ -160,6 +168,17 @@ export default async function OrdersPage({ searchParams }) {
                       </p>
                     </section>
                   ))}
+                  {canHide && (
+                    <form action={hideOrderFromHistory} className="customer-order-delete-form">
+                      <input type="hidden" name="order_group_id" value={order.id} />
+                      <ConfirmDeleteButton
+                        className="customer-order-delete"
+                        confirmation="Remove this completed order from your history? It will remain available to canteen staff."
+                      >
+                        Remove from history
+                      </ConfirmDeleteButton>
+                    </form>
+                  )}
                 </article>
               )
             })}

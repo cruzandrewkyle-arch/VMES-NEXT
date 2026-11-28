@@ -94,6 +94,8 @@ export default function MenuBrowser({
 
   function addToCart(item) {
     if (isGuest) { setLoginOpen(true); return }
+    if (item.stock_quantity !== null
+      && cartQuantityForItem(item.id) >= item.stock_quantity) return
     if (item.store === 'Potato Corner') {
       setFlavorItem(item)
       setSelectedFlavors([])
@@ -110,6 +112,8 @@ export default function MenuBrowser({
   }
 
   function confirmAddToCart(item, selectedAddOns, flavors = []) {
+    if (item.stock_quantity !== null
+      && cartQuantityForItem(item.id) >= item.stock_quantity) return
     const potatoCornerSize = POTATO_CORNER_SIZES[item.name]
     const configuredItem = {
       id: item.id,
@@ -137,7 +141,15 @@ export default function MenuBrowser({
 
   function changeQty(key, delta) {
     setCart((prev) =>
-      prev.map((item) => (cartItemKey(item) === key ? { ...item, qty: item.qty + delta } : item))
+      prev.map((item) => {
+        if (cartItemKey(item) !== key) return item
+        const stockQuantity = items.find((menuItem) => menuItem.id === item.id)?.stock_quantity
+        const totalForMenuItem = prev
+          .filter((cartItem) => cartItem.id === item.id)
+          .reduce((quantity, cartItem) => quantity + cartItem.qty, 0)
+        if (delta > 0 && stockQuantity !== null && stockQuantity !== undefined && totalForMenuItem >= stockQuantity) return item
+        return { ...item, qty: item.qty + delta }
+      })
         .filter((item) => item.qty > 0)
     )
   }
@@ -148,6 +160,9 @@ export default function MenuBrowser({
 
   const count = cart.reduce((n, c) => n + c.qty, 0)
   const total = cart.reduce((n, c) => n + c.qty * (c.price + addOnPrice(c.addOns)), 0)
+  const cartQuantityForItem = (id) => cart
+    .filter((cartItem) => cartItem.id === id)
+    .reduce((quantity, cartItem) => quantity + cartItem.qty, 0)
   const current = stalls.find((s) => s.key === stall)
   const visibleItems = items.filter(
     (i) => i.store === stall && i.name.toLowerCase().includes(query.trim().toLowerCase())
@@ -257,6 +272,8 @@ export default function MenuBrowser({
               )}
               {visibleItems.map((it) => {
                 const potatoCornerSize = POTATO_CORNER_SIZES[it.name]
+                const inCart = cartQuantityForItem(it.id)
+                const outOfStock = it.stock_quantity !== null && it.stock_quantity <= inCart
                 return (
                   <div className="card dish" key={it.id}>
                     <div
@@ -269,6 +286,13 @@ export default function MenuBrowser({
                         {potatoCornerSize.flavorCount} {potatoCornerSize.flavorCount === 1 ? 'flavor' : 'flavors'}
                       </small>
                     )}
+                    <small className="dish-stock">
+                      {it.stock_quantity === null
+                        ? 'Stock not tracked'
+                        : it.stock_quantity === 0
+                          ? 'Sold out'
+                          : `${Math.max(0, it.stock_quantity - inCart)} servings left`}
+                    </small>
                     <div className="dp">
                       <span>{peso(it.price)}</span>
                       <button
@@ -278,6 +302,7 @@ export default function MenuBrowser({
                           ? `Choose flavors for ${potatoCornerSize.size} Flavored Fries`
                           : `Add ${it.name} to cart`}
                         onClick={() => addToCart(it)}
+                        disabled={outOfStock}
                       >+</button>
                     </div>
                   </div>
@@ -294,7 +319,12 @@ export default function MenuBrowser({
                     <small style={{ display: 'block', marginBottom: 16, color: '#D5E8DC' }}>
                       {special.stallName} · {peso(special.price)}
                     </small>
-                    <button className="btn-g" type="button" onClick={() => addToCart(special)}>
+                    <button
+                      className="btn-g"
+                      type="button"
+                      onClick={() => addToCart(special)}
+                      disabled={special.stock_quantity !== null && cartQuantityForItem(special.id) >= special.stock_quantity}
+                    >
                       Reserve now
                     </button>
                   </>
@@ -372,7 +402,14 @@ export default function MenuBrowser({
               <div className="qty">
                 <button type="button" aria-label={`Decrease ${it.name}`} onClick={() => changeQty(cartItemKey(it), -1)}>−</button>
                 <b>{it.qty}</b>
-                <button type="button" aria-label={`Increase ${it.name}`} onClick={() => changeQty(cartItemKey(it), 1)}>+</button>
+                <button
+                  type="button"
+                  aria-label={`Increase ${it.name}`}
+                  onClick={() => changeQty(cartItemKey(it), 1)}
+                  disabled={items.find((menuItem) => menuItem.id === it.id)?.stock_quantity !== null
+                    && items.find((menuItem) => menuItem.id === it.id)?.stock_quantity !== undefined
+                    && cartQuantityForItem(it.id) >= items.find((menuItem) => menuItem.id === it.id)?.stock_quantity}
+                >+</button>
               </div>
               <span className="ci-total">{peso(it.qty * (it.price + addOnPrice(it.addOns)))}</span>
             </li>

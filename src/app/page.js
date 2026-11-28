@@ -18,7 +18,7 @@ export default async function Home() {
   const [itemsRes, drinksRes, slotsRes, profileRes] = await Promise.all([
     supabase
       .from('menu_items')
-      .select('id, name, price, store, image, is_special')
+      .select('id, name, price, store, image, stock_quantity, is_special')
       .eq('is_available', true)
       .eq('is_addon', false)
       .order('is_special', { ascending: false })
@@ -39,6 +39,7 @@ export default async function Home() {
   const items = (itemsRes.data ?? []).map((i) => ({
     ...i,
     price: Number(i.price),
+    stock_quantity: i.stock_quantity === null ? null : Number(i.stock_quantity),
     imageUrl: menuImageUrl(i.image),
   }))
   const drinkAddOns = (drinksRes.data ?? []).map((drink) => ({

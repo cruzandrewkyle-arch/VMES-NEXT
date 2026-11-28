@@ -19,10 +19,10 @@ export default function CheckoutComplete({ references, orders, isGcash }) {
         <p className="checkout-kicker">ORDER RECEIVED</p>
         <h1>Thank you!</h1>
         <p>Your order has been sent to the canteen. Keep your reservation reference for follow-up.</p>
-        {references.length > 0 && (
+        {references[0] && (
           <div className="checkout-references">
-            <strong>{references.length > 1 ? 'Reservation references' : 'Reservation reference'}</strong>
-            {references.map((reference) => <span key={reference}>{reference}</span>)}
+            <strong>Reservation reference</strong>
+            <span>{references[0]}</span>
           </div>
         )}
         {orders.length > 0 && (

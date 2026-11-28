@@ -24,7 +24,7 @@ export default async function AdminMenuPage({ searchParams }) {
   if (Number.isSafeInteger(editId) && editId > 0) {
     const { data, error } = await supabase
       .from('menu_items')
-      .select('id, name, price, store, image, is_available, is_special')
+      .select('id, name, price, store, image, stock_quantity, is_available, is_special')
       .eq('id', editId)
       .eq('is_addon', false)
       .maybeSingle()
@@ -34,7 +34,7 @@ export default async function AdminMenuPage({ searchParams }) {
 
   let menuQuery = supabase
     .from('menu_items')
-    .select('id, name, price, store, image, is_available, is_special')
+    .select('id, name, price, store, image, stock_quantity, is_available, is_special')
     .eq('is_addon', false)
     .order('is_special', { ascending: false })
     .order('store')
@@ -100,6 +100,10 @@ export default async function AdminMenuPage({ searchParams }) {
               <span>Price (₱)</span>
               <input type="number" name="price" min="0.01" max="999999.99" step="0.01" required defaultValue={editItem?.price ?? ''} placeholder="65.00" />
             </label>
+            <label className="menu-field menu-stock-field">
+              <span>Servings in stock</span>
+              <input type="number" name="stock_quantity" min="0" max="9999999" step="1" defaultValue={editItem?.stock_quantity ?? ''} placeholder="Leave blank for untracked" />
+            </label>
             <label className="menu-field menu-store-field">
               <span>Store</span>
               <select name="store" required defaultValue={editItem?.store || store || 'VMES'}>
@@ -141,15 +145,16 @@ export default async function AdminMenuPage({ searchParams }) {
 
           <div className="admin-table-wrap">
             <table className="admin-user-table menu-table">
-              <thead><tr><th>ITEM</th><th>IMAGE</th><th>STORE</th><th>PRICE</th><th>AVAILABILITY</th><th>SPECIAL</th><th>ACTIONS</th></tr></thead>
+              <thead><tr><th>ITEM</th><th>IMAGE</th><th>STORE</th><th>PRICE</th><th>STOCK</th><th>AVAILABILITY</th><th>SPECIAL</th><th>ACTIONS</th></tr></thead>
               <tbody>
-                {items.length === 0 && <tr><td className="admin-empty" colSpan="7">{search || store ? 'No menu items match these filters.' : 'No menu items found. Add your first item above.'}</td></tr>}
+                {items.length === 0 && <tr><td className="admin-empty" colSpan="8">{search || store ? 'No menu items match these filters.' : 'No menu items found. Add your first item above.'}</td></tr>}
                 {items.map((item) => (
                   <tr key={item.id}>
                     <td><strong className="menu-item-name">{item.name}</strong></td>
                     <td>{item.image ? <Image unoptimized width={44} height={44} className="menu-table-image" src={menuImageUrl(item.image)} alt="" /> : <span className="menu-not-special">—</span>}</td>
                     <td><span className="menu-store-badge">{item.store}</span></td>
                     <td className="menu-price">₱{Number(item.price).toFixed(2)}</td>
+                    <td>{item.stock_quantity === null ? <span className="menu-not-special">Not tracked</span> : <strong>{item.stock_quantity} servings</strong>}</td>
                     <td><span className={`admin-status-badge status-${item.is_available ? 'active' : 'inactive'}`}><i />{item.is_available ? 'Available' : 'Sold out'}</span></td>
                     <td>{item.is_special ? <span className="menu-special-badge">Today’s special</span> : <span className="menu-not-special">—</span>}</td>
                     <td>

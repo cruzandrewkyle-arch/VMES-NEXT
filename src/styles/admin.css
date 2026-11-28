@@ -201,6 +201,8 @@ body:has(.admin-dash) { margin: 0; }
 .order-status-button:disabled { cursor: wait; opacity: .65; }
 .order-status-button.order-cancel-button { border-color: #efcaca; color: #a04e4e; }
 .order-status-button.order-cancel-button:hover { background: #fff4f4; }
+.order-delete-button { padding: 7px 9px; border: 1px solid #f0d7d2; border-radius: 999px; background: #fff; color: #a0443b; cursor: pointer; font-family: inherit; font-size: 10px; font-weight: 700; }
+.order-delete-button:hover { border-color: #e7b9b1; background: #fff3f1; }
 .order-final-label { color: #87938b; font-size: 10px; font-style: italic; }
 
 @media (max-width: 1100px) {

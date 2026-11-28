@@ -6,7 +6,7 @@ const MESSAGES = {
   'item-added': ['success', 'Menu item added successfully.'],
   'item-updated': ['success', 'Menu item updated successfully.'],
   'item-action-complete': ['success', 'Menu item updated successfully.'],
-  'item-invalid': ['error', 'Check the item name, price, store, availability, and photo fields.'],
+  'item-invalid': ['error', 'Check the item name, price, stock, store, availability, and photo fields.'],
   'item-not-found': ['error', 'That menu item was not found. Refresh and try again.'],
   'image-invalid': ['error', 'Choose a JPG, PNG, or WebP image smaller than 5 MB.'],
   'image-upload-failed': ['error', 'The image could not be uploaded. Check the menu bucket policies.'],
@@ -17,6 +17,9 @@ const MESSAGES = {
   'reservation-updated': ['success', 'Reservation status updated.'],
   'reservation-invalid': ['error', 'The selected reservation or status is invalid.'],
   'reservation-update-failed': ['error', 'The reservation status could not be updated. Refresh and try again.'],
+  'reservation-removed': ['success', 'Reservation removed from order management.'],
+  'reservation-not-removable': ['error', 'Only completed or cancelled reservations can be removed.'],
+  'reservation-remove-failed': ['error', 'The reservation could not be removed. Refresh and try again.'],
 }
 
 export default function AdminNotice({ notice }) {

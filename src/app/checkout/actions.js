@@ -108,6 +108,9 @@ export async function placeOrder(_previousState, formData) {
     if (error.message.toLowerCase().includes('drink')) {
       return { error: 'A selected drink is no longer available. Return to the menu and update your choices.' }
     }
+    if (error.message.toLowerCase().includes('not enough servings remain')) {
+      return { error: 'An item in your cart has sold out or has fewer servings remaining. Update your cart and try again.' }
+    }
     return {
       error: error.message.toLowerCase().includes('time slot') || error.message.toLowerCase().includes('scheduled')
         ? 'That time slot is no longer available. Choose another time and try again.'

@@ -39,6 +39,7 @@ function refreshAdminPages() {
 }
 
 function refreshOrderPages() {
+  revalidatePath('/')
   revalidatePath('/admin/orders')
   revalidatePath('/orders')
   revalidatePath('/checkout')
@@ -111,6 +112,8 @@ export async function saveMenuItem(formData) {
   const idText = formText(formData, 'id')
   const name = formText(formData, 'name')
   const priceText = formText(formData, 'price')
+  const stockText = formText(formData, 'stock_quantity')
+  const stockQuantity = stockText ? Number(stockText) : null
   const store = formText(formData, 'store')
   const isAvailable = formData.get('is_available') === 'on'
   const isSpecial = formData.get('is_special') === 'on'
@@ -123,6 +126,7 @@ export async function saveMenuItem(formData) {
   if ((idText && (!Number.isSafeInteger(id) || id < 1))
     || name.length < 1 || name.length > 100
     || !/^\d{1,6}(?:\.\d{1,2})?$/.test(priceText) || Number(priceText) <= 0
+    || (stockText && (!/^\d{1,7}$/.test(stockText) || !Number.isSafeInteger(stockQuantity)))
     || !STORES.includes(store)
     || (isSpecial && !isAvailable)
     || (removeImage && file instanceof File && file.size > 0)) {
@@ -164,6 +168,7 @@ export async function saveMenuItem(formData) {
     p_price: Number(priceText),
     p_store: store,
     p_image: image,
+    p_stock_quantity: stockQuantity,
     p_is_available: isAvailable,
     p_is_special: isSpecial,
   })
@@ -182,6 +187,37 @@ export async function saveMenuItem(formData) {
     ? '/admin/menu'
     : menuReturnPath(returnSearch, returnStore)
   notify(returnPath, id ? 'item-updated' : 'item-added', '#menu-list')
+}
+
+export async function hideReservationFromAdmin(formData) {
+  const { supabase } = await requireAdmin()
+  const id = Number(formText(formData, 'reservation_id'))
+  const filters = new URLSearchParams()
+  for (const key of ['search', 'store', 'status', 'date']) {
+    const value = formText(formData, key)
+    if (value) filters.set(key, value)
+  }
+  const page = Number(formText(formData, 'page'))
+  if (Number.isSafeInteger(page) && page > 1) filters.set('page', String(page))
+  const returnPath = filters.size ? `/admin/orders?${filters.toString()}` : '/admin/orders'
+
+  if (!Number.isSafeInteger(id) || id < 1) {
+    notify(returnPath, 'reservation-invalid', '#orders')
+  }
+
+  const { error } = await supabase.rpc('admin_hide_reservation', {
+    p_reservation_id: id,
+  })
+
+  if (error) {
+    console.error('Admin reservation removal failed:', error.message)
+    notify(returnPath, error.message.includes('Only completed or cancelled')
+      ? 'reservation-not-removable'
+      : 'reservation-remove-failed', '#orders')
+  }
+
+  refreshOrderPages()
+  notify(returnPath, 'reservation-removed', '#orders')
 }
 
 export async function changeMenuItem(formData) {

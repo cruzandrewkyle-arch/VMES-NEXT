@@ -1,7 +1,8 @@
 import { requireAdmin } from '@/lib/admin'
 import AdminNotice from '../_components/AdminNotice'
 import ReservationStatusButton from '../_components/ReservationStatusButton'
-import { updateReservationStatus } from '../actions'
+import ConfirmDeleteButton from '../../_components/ConfirmDeleteButton'
+import { hideReservationFromAdmin, updateReservationStatus } from '../actions'
 
 const STORES = ['VMES', 'Siomai House', 'Potato Corner', 'Tender Juicy']
 const STATUSES = ['pending', 'preparing', 'ready', 'collected', 'cancelled']
@@ -50,7 +51,7 @@ export default async function AdminOrdersPage({ searchParams }) {
   const pageInput = Number.parseInt(params.page, 10)
   const requestedPage = Number.isSafeInteger(pageInput) && pageInput > 0 ? pageInput : 1
 
-  const countQuery = () => supabase.from('reservations').select('id', { count: 'exact', head: true })
+  const countQuery = () => supabase.from('reservations').select('id', { count: 'exact', head: true }).is('admin_hidden_at', null)
   const [totalResult, pendingResult, readyResult, collectedResult] = await Promise.all([
     countQuery(),
     countQuery().eq('status', 'pending'),
@@ -64,6 +65,7 @@ export default async function AdminOrdersPage({ searchParams }) {
   let reservationQuery = supabase
     .from('reservations')
     .select('id, reference_code, user_id, store, pickup_date, pickup_time, status, total_amount, customer_name, customer_email, fulfillment_type, delivery_location, delivery_floor, delivery_room, delivery_instructions, payment_method, created_at', { count: 'exact' })
+    .is('admin_hidden_at', null)
     .order('pickup_date', { ascending: false })
     .order('pickup_time', { ascending: false })
     .order('created_at', { ascending: false })
@@ -104,6 +106,7 @@ export default async function AdminOrdersPage({ searchParams }) {
     let correctedQuery = supabase
       .from('reservations')
       .select('id, reference_code, user_id, store, pickup_date, pickup_time, status, total_amount, customer_name, customer_email, fulfillment_type, delivery_location, delivery_floor, delivery_room, delivery_instructions, payment_method, created_at')
+      .is('admin_hidden_at', null)
       .order('pickup_date', { ascending: false })
       .order('pickup_time', { ascending: false })
       .order('created_at', { ascending: false })
@@ -218,7 +221,7 @@ export default async function AdminOrdersPage({ searchParams }) {
 
           <div className="admin-table-wrap">
             <table className="admin-user-table orders-table">
-              <thead><tr><th>REFERENCE / CUSTOMER</th><th>STORE</th><th>PICKUP / DELIVERY</th><th>ITEMS</th><th>TOTAL</th><th>PAYMENT</th><th>STATUS</th><th>UPDATE STATUS</th></tr></thead>
+              <thead><tr><th>REFERENCE / CUSTOMER</th><th>STORE</th><th>PICKUP / DELIVERY</th><th>ITEMS</th><th>TOTAL</th><th>PAYMENT</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
               <tbody>
                 {visibleRows.length === 0 && <tr><td className="admin-empty" colSpan="8">No reservations match these filters.</td></tr>}
                 {visibleRows.map((order) => {
@@ -239,8 +242,7 @@ export default async function AdminOrdersPage({ searchParams }) {
                       <td>{order.payment_method === 'cash_on_delivery' ? 'Cash on delivery' : order.payment_method === 'cash_on_pickup' ? 'Cash on pickup' : order.payment_method === 'gcash' ? 'GCash / Maya' : '—'}</td>
                       <td><span className={`order-status status-${order.status}`}>{order.status === 'collected' ? 'Received' : order.status[0].toUpperCase() + order.status.slice(1)}</span></td>
                       <td>
-                        {nextStatuses.length ? (
-                          <div className="order-actions">
+                        <div className="order-actions">
                             {nextStatuses.map((nextStatus) => (
                               <form action={updateReservationStatus} key={nextStatus}>
                                 <input type="hidden" name="reservation_id" value={order.id} />
@@ -253,8 +255,23 @@ export default async function AdminOrdersPage({ searchParams }) {
                                 <ReservationStatusButton nextStatus={nextStatus} />
                               </form>
                             ))}
+                            {['collected', 'cancelled'].includes(order.status) && (
+                              <form action={hideReservationFromAdmin}>
+                                <input type="hidden" name="reservation_id" value={order.id} />
+                                <input type="hidden" name="search" value={filters.search} />
+                                <input type="hidden" name="store" value={filters.store} />
+                                <input type="hidden" name="status" value={filters.status} />
+                                <input type="hidden" name="date" value={filters.date} />
+                                <input type="hidden" name="page" value={String(page)} />
+                                <ConfirmDeleteButton
+                                  className="order-delete-button"
+                                  confirmation="Remove this completed reservation from order management? The audit record will be kept."
+                                >
+                                  Remove
+                                </ConfirmDeleteButton>
+                              </form>
+                            )}
                           </div>
-                        ) : <span className="order-final-label">No further actions</span>}
                       </td>
                     </tr>
                   )
