@@ -130,10 +130,11 @@ export async function saveMenuItem(formData) {
   }
 
   let oldImage = null
+  let oldStore = null
   if (id) {
     const { data: existingItem, error } = await supabase
       .from('menu_items')
-      .select('image')
+      .select('image, store')
       .eq('id', id)
       .maybeSingle()
     if (error) {
@@ -142,6 +143,7 @@ export async function saveMenuItem(formData) {
     }
     if (!existingItem) notify(menuReturnPath(returnSearch, returnStore), 'item-not-found', '#menu-form')
     oldImage = existingItem.image
+    oldStore = existingItem.store
   }
 
   let image = removeImage ? null : oldImage
@@ -174,7 +176,12 @@ export async function saveMenuItem(formData) {
 
   if (oldImage && oldImage !== image) await removeManagedMenuImage(supabase, oldImage)
   refreshAdminPages()
-  notify(menuReturnPath(returnSearch, returnStore), id ? 'item-updated' : 'item-added', '#menu-list')
+  const searchStillMatches = !returnSearch || name.toLowerCase().includes(returnSearch.toLowerCase())
+  const filtersStillMatch = oldStore === store && searchStillMatches
+  const returnPath = id && !filtersStillMatch
+    ? '/admin/menu'
+    : menuReturnPath(returnSearch, returnStore)
+  notify(returnPath, id ? 'item-updated' : 'item-added', '#menu-list')
 }
 
 export async function changeMenuItem(formData) {
