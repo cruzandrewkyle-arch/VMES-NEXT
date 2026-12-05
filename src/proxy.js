@@ -38,7 +38,7 @@ export async function proxy(request) {
 
   const isAdminRoute = pathname.startsWith('/admin')
   const isAuthRoute = pathname === '/login' || pathname === '/register'
-  const isProtected = isAdminRoute || pathname.startsWith('/orders') || pathname.startsWith('/reserve')
+  const isProtected = isAdminRoute || pathname === '/verify-id' || pathname.startsWith('/orders') || pathname.startsWith('/reserve')
 
   // Guests: allowed on public pages, blocked from protected ones
   if (!user) {
@@ -63,6 +63,7 @@ export async function proxy(request) {
   const isAdmin = profile.role === 'admin'
 
   if (isAuthRoute) return redirect(isAdmin ? '/admin' : '/')
+  if (pathname === '/verify-id' && isAdmin) return redirect('/admin')
   if (isAdminRoute && !isAdmin) return redirect('/')
   if (isAdmin && pathname === '/') return redirect('/admin')
 

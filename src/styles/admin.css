@@ -156,7 +156,15 @@ body:has(.admin-dash) { margin: 0; }
 .admin-role-badge.role-admin { background: #f1ecf8; color: #7759a0; }
 .admin-status-badge.status-active { background: #e8f7ed; color: #2f7b4a; }
 .admin-status-badge.status-inactive { background: #f1f2f1; color: #778078; }
+.admin-status-badge.status-pending { background: #fff3d8; color: #92610a; }
+.admin-status-badge.status-approved { background: #e8f7ed; color: #2f7b4a; }
+.admin-status-badge.status-rejected { background: #fdecec; color: #9b1c1c; }
 .admin-status-badge i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.admin-id-review { display: flex; min-width: 115px; flex-direction: column; align-items: flex-start; gap: 6px; }
+.admin-id-review > a { color: var(--green-dark); font-size: 11px; font-weight: 800; }
+.admin-id-review > small { color: #87938b; font-size: 10px; }
+.admin-id-review-actions { display: flex; align-items: center; gap: 5px; }
+.admin-id-review-actions .admin-status-action { padding: 6px 8px; }
 
 .admin-row-actions, .admin-role-form { display: flex; align-items: center; gap: 5px; }
 .admin-role-form select { width: 94px; height: 32px; padding: 0 6px; font-size: 10px; }

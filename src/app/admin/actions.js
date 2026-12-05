@@ -74,6 +74,34 @@ export async function updateAccountAccess(formData) {
   notify('/admin', 'account-updated', '#users')
 }
 
+export async function reviewIdVerification(formData) {
+  const { supabase } = await requireAdmin()
+  const userId = formText(formData, 'user_id')
+  const status = formText(formData, 'status')
+
+  if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(userId)
+    || !['approved', 'rejected'].includes(status)) {
+    notify('/admin', 'id-review-invalid', '#users')
+  }
+
+  const { data, error } = await supabase
+    .from('id_verification_documents')
+    .update({ status, reviewed_at: new Date().toISOString() })
+    .eq('user_id', userId)
+    .eq('status', 'pending')
+    .select('user_id')
+    .maybeSingle()
+
+  if (error || !data) {
+    if (error) console.error('ID verification review failed:', error.message)
+    else console.error('ID verification review failed: document is no longer pending.')
+    notify('/admin', 'id-review-failed', '#users')
+  }
+
+  revalidatePath('/admin')
+  notify('/admin', 'id-review-updated', '#users')
+}
+
 async function uploadMenuImage(supabase, file) {
   if (file.size > 5 * 1024 * 1024 || !IMAGE_TYPES.has(file.type)) return { error: 'image-invalid' }
 

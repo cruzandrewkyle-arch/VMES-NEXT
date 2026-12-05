@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { requireAdmin } from '@/lib/admin'
 import AdminNotice from './_components/AdminNotice'
-import { updateAccountAccess } from './actions'
+import { reviewIdVerification, updateAccountAccess } from './actions'
 
 const ACCOUNT_TYPES = ['Student', 'Faculty', 'Staff']
 const ROLES = ['customer', 'admin']
@@ -74,6 +74,26 @@ export default async function AdminPage({ searchParams }) {
     if (error) throw error
     accountRows = data ?? []
   }
+
+  const { data: verificationRows, error: verificationError } = accountRows.length
+    ? await supabase
+      .from('id_verification_documents')
+      .select('user_id, storage_path, status, uploaded_at, expires_at')
+      .in('user_id', accountRows.map((account) => account.id))
+    : { data: [], error: null }
+  if (verificationError) throw verificationError
+
+  const verificationEntries = await Promise.all((verificationRows ?? []).map(async (document) => {
+    const imageExpired = !document.storage_path || new Date(document.expires_at) <= new Date()
+    const expired = document.status !== 'approved' && imageExpired
+    if (imageExpired) return [document.user_id, { ...document, expired, imageExpired, signedUrl: '' }]
+    const { data, error } = await supabase.storage
+      .from('id-verification')
+      .createSignedUrl(document.storage_path, 300)
+    if (error) throw error
+    return [document.user_id, { ...document, expired, imageExpired, signedUrl: data.signedUrl }]
+  }))
+  const verificationByUser = new Map(verificationEntries)
 
   return (
     <>
@@ -154,13 +174,14 @@ export default async function AdminPage({ searchParams }) {
             <table className="admin-user-table">
               <thead>
                 <tr>
-                  <th>USER</th><th>ID NUMBER</th><th>ACCOUNT TYPE</th><th>ROLE</th><th>STATUS</th><th>JOINED</th><th>ACTIONS</th>
+                  <th>USER</th><th>ID NUMBER</th><th>ID REVIEW</th><th>ACCOUNT TYPE</th><th>ROLE</th><th>STATUS</th><th>JOINED</th><th>ACTIONS</th>
                 </tr>
               </thead>
               <tbody>
-                {accountRows.length === 0 && <tr><td className="admin-empty" colSpan="7">No accounts match your search.</td></tr>}
+                {accountRows.length === 0 && <tr><td className="admin-empty" colSpan="8">No accounts match your search.</td></tr>}
                 {accountRows.map((account) => {
                   const name = account.full_name || 'Unnamed account'
+                  const verification = verificationByUser.get(account.id)
                   const joined = account.created_at
                     ? new Date(account.created_at).toLocaleDateString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric' })
                     : '—'
@@ -173,6 +194,35 @@ export default async function AdminPage({ searchParams }) {
                         </div>
                       </td>
                       <td className="admin-id-cell">{account.id_number || '—'}</td>
+                      <td>
+                        {verification ? (
+                          <div className="admin-id-review">
+                            <span className={`admin-status-badge status-${verification.expired ? 'inactive' : verification.status}`}>
+                              <i />{verification.expired ? 'Expired' : verification.status}
+                            </span>
+                            {!verification.expired && verification.signedUrl && (
+                              <a href={verification.signedUrl} target="_blank" rel="noreferrer">View ID</a>
+                            )}
+                            {!verification.expired && verification.status === 'pending' && (
+                              <div className="admin-id-review-actions">
+                                <form action={reviewIdVerification}>
+                                  <input type="hidden" name="user_id" value={account.id} />
+                                  <input type="hidden" name="status" value="approved" />
+                                  <button className="admin-save-button" type="submit">Approve</button>
+                                </form>
+                                <form action={reviewIdVerification}>
+                                  <input type="hidden" name="user_id" value={account.id} />
+                                  <input type="hidden" name="status" value="rejected" />
+                                  <button className="admin-status-action deactivate-action" type="submit">Reject</button>
+                                </form>
+                              </div>
+                            )}
+                            <small>{verification.imageExpired
+                              ? `ID photo deleted ${new Date(verification.expires_at).toLocaleDateString('en-US', { timeZone: 'Asia/Manila' })}`
+                              : `Deletes ${new Date(verification.expires_at).toLocaleDateString('en-US', { timeZone: 'Asia/Manila' })}`}</small>
+                          </div>
+                        ) : 'Not submitted'}
+                      </td>
                       <td>{account.account_type || '—'}</td>
                       <td><span className={`admin-role-badge ${account.role === 'admin' ? 'role-admin' : 'role-customer'}`}>{account.role === 'admin' ? 'Admin' : 'Customer'}</span></td>
                       <td><span className={`admin-status-badge status-${account.status}`}><i />{account.status === 'active' ? 'Active' : 'Inactive'}</span></td>

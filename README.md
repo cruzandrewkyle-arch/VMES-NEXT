@@ -11,6 +11,12 @@ The Next.js admin area includes the account directory, menu editor, and reservat
 
 Do not put a Supabase service-role key in the Next.js app or Vercel environment variables exposed to the browser. The admin operations use the signed-in user and database-side admin checks.
 
+## DLSAU ID verification
+
+Apply [`supabase/migrations/20261205010000_id_verification_documents.sql`](./supabase/migrations/20261205010000_id_verification_documents.sql) to the same Supabase project. Registration captures or uploads a DLSAU ID, reads its details in the browser, and stores the image in the private `id-verification` bucket for review by active VMES administrators. The user must consent before submitting the ID. Admins can view a short-lived signed link and approve or reject the document from the account directory. Pending documents do not block account use; accounts without an uploaded document are directed to the private ID submission page when they next log in.
+
+ID images are deleted after 30 days by the daily Vercel cron at `/api/cron/cleanup-id-documents`; review status remains after image deletion, so approval does not expire with the image. Configure `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` as server-only deployment environment variables; never prefix either with `NEXT_PUBLIC_`. The cron endpoint uses the service-role key only on the server. The OCR is an autofill aid, not identity or authenticity proof; staff must review the submitted ID.
+
 ## Store menus
 
 To seed or restore the menu data for all three stores in one run, apply [`supabase/migrations/20261121002000_all_store_menus.sql`](./supabase/migrations/20261121002000_all_store_menus.sql) in the Supabase SQL Editor. It adds any missing VMES daily dishes, sets VMES Chicken Adobo to ₱100, replaces Potato Corner's old items with six flavored-fries sizes, and leaves Siomai House with Pork-Shrimp Siomai (₱60) and Gulaman (₱20). Customers can optionally add rice to Pork-Shrimp Siomai for ₱15 per serving. It is safe to run again; the VMES items are not duplicated and the Potato Corner and Siomai House menus are reset to the listed items.
