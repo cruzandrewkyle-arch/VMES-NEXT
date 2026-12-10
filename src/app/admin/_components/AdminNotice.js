@@ -14,6 +14,7 @@ const MESSAGES = {
   'image-invalid': ['error', 'Choose a JPG, PNG, or WebP image smaller than 5 MB.'],
   'image-upload-failed': ['error', 'The image could not be uploaded. Check the menu bucket policies.'],
   'item-save-failed': ['error', 'The menu item could not be saved. Check the admin migration and menu bucket policies.'],
+  'category-save-failed': ['error', 'The menu item was saved, but its sales category was not updated. Check the sales category migrations and try again.'],
   'item-unavailable': ['error', 'Make the item available before setting it as today’s special.'],
   'action-invalid': ['error', 'The requested menu action is invalid.'],
   'action-failed': ['error', 'The menu item could not be updated. Check the admin workspace migration.'],

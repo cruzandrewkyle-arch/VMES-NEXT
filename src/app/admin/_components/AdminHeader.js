@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/menu', label: 'Menu' },
   { href: '/admin/orders', label: 'Orders' },
+  { href: '/admin/reports', label: 'Reports' },
 ]
 
 export default function AdminHeader({ profile, email }) {

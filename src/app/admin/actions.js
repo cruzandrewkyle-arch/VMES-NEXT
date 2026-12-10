@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin'
+import { MENU_CATEGORIES } from '@/lib/menu-categories'
 
 const STORES = ['VMES', 'Siomai House', 'Potato Corner', 'Tender Juicy']
 const IMAGE_TYPES = new Map([
@@ -34,6 +35,7 @@ function refreshAdminPages() {
   revalidatePath('/admin')
   revalidatePath('/admin/menu')
   revalidatePath('/admin/orders')
+  revalidatePath('/admin/reports')
   revalidatePath('/orders')
   revalidatePath('/checkout')
 }
@@ -143,6 +145,8 @@ export async function saveMenuItem(formData) {
   const stockText = formText(formData, 'stock_quantity')
   const stockQuantity = stockText ? Number(stockText) : null
   const store = formText(formData, 'store')
+  const categoryValue = formData.get('category')
+  const categorySubmitted = typeof categoryValue === 'string'
   const isAvailable = formData.get('is_available') === 'on'
   const isSpecial = formData.get('is_special') === 'on'
   const removeImage = formData.get('remove_image') === 'on'
@@ -156,6 +160,7 @@ export async function saveMenuItem(formData) {
     || !/^\d{1,6}(?:\.\d{1,2})?$/.test(priceText) || Number(priceText) <= 0
     || (stockText && (!/^\d{1,7}$/.test(stockText) || !Number.isSafeInteger(stockQuantity)))
     || !STORES.includes(store)
+    || (categorySubmitted && categoryValue !== '' && !MENU_CATEGORIES.includes(categoryValue))
     || (isSpecial && !isAvailable)
     || (removeImage && file instanceof File && file.size > 0)) {
     notify(menuReturnPath(returnSearch, returnStore), 'item-invalid', '#menu-form')
@@ -190,7 +195,7 @@ export async function saveMenuItem(formData) {
     uploadedPath = uploadResult.path
   }
 
-  const { error } = await supabase.rpc('admin_save_menu_item', {
+  const { data: savedId, error } = await supabase.rpc('admin_save_menu_item', {
     p_id: id,
     p_name: name,
     p_price: Number(priceText),
@@ -208,6 +213,23 @@ export async function saveMenuItem(formData) {
   }
 
   if (oldImage && oldImage !== image) await removeManagedMenuImage(supabase, oldImage)
+
+  if (categorySubmitted) {
+    const categoryItemId = id ?? savedId
+    if (!Number.isSafeInteger(categoryItemId) || categoryItemId < 1) {
+      console.error('Admin menu category update failed: saved menu item ID was invalid.')
+      notify(menuReturnPath(returnSearch, returnStore), 'category-save-failed', '#menu-form')
+    }
+    const { error: categoryError } = await supabase
+      .from('menu_items')
+      .update({ category: categoryValue || null })
+      .eq('id', categoryItemId)
+    if (categoryError) {
+      console.error('Admin menu category update failed:', categoryError.message)
+      notify(menuReturnPath(returnSearch, returnStore), 'category-save-failed', '#menu-form')
+    }
+  }
+
   refreshAdminPages()
   const searchStillMatches = !returnSearch || name.toLowerCase().includes(returnSearch.toLowerCase())
   const filtersStillMatch = oldStore === store && searchStillMatches

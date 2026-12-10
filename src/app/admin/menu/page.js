@@ -2,6 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { menuImageUrl } from '@/lib/menu'
 import { requireAdmin } from '@/lib/admin'
+import { MENU_CATEGORIES } from '@/lib/menu-categories'
 import AdminNotice from '../_components/AdminNotice'
 import ConfirmMenuDelete from '../_components/ConfirmMenuDelete'
 import MenuFilters from './MenuFilters'
@@ -20,31 +21,51 @@ export default async function AdminMenuPage({ searchParams }) {
   const filterQuery = filterParams.toString()
   const editId = Number(params.edit)
   let editItem = null
+  let categorySchemaAvailable = true
 
   if (Number.isSafeInteger(editId) && editId > 0) {
-    const { data, error } = await supabase
+    let result = await supabase
       .from('menu_items')
-      .select('id, name, price, store, image, stock_quantity, is_available, is_special')
+      .select('id, name, price, store, image, stock_quantity, is_available, is_special, category')
       .eq('id', editId)
       .eq('is_addon', false)
       .maybeSingle()
-    if (error) throw error
-    editItem = data
+    if (result.error?.code === '42703') {
+      categorySchemaAvailable = false
+      result = await supabase
+        .from('menu_items')
+        .select('id, name, price, store, image, stock_quantity, is_available, is_special')
+        .eq('id', editId)
+        .eq('is_addon', false)
+        .maybeSingle()
+    }
+    if (result.error) throw result.error
+    editItem = result.data
   }
 
-  let menuQuery = supabase
-    .from('menu_items')
-    .select('id, name, price, store, image, stock_quantity, is_available, is_special')
-    .eq('is_addon', false)
-    .order('is_special', { ascending: false })
-    .order('store')
-    .order('name')
-  if (store) menuQuery = menuQuery.eq('store', store)
-  if (search) menuQuery = menuQuery.ilike('name', `%${search}%`)
-  const { data: menuItems, error: menuError } = await menuQuery
-  if (menuError) throw menuError
+  function makeMenuQuery(includeCategory) {
+    let query = supabase
+      .from('menu_items')
+      .select(includeCategory
+        ? 'id, name, price, store, image, stock_quantity, is_available, is_special, category'
+        : 'id, name, price, store, image, stock_quantity, is_available, is_special')
+      .eq('is_addon', false)
+      .order('is_special', { ascending: false })
+      .order('store')
+      .order('name')
+    if (store) query = query.eq('store', store)
+    if (search) query = query.ilike('name', `%${search}%`)
+    return query
+  }
 
-  const items = menuItems ?? []
+  let menuResult = await makeMenuQuery(categorySchemaAvailable)
+  if (categorySchemaAvailable && menuResult.error?.code === '42703') {
+    categorySchemaAvailable = false
+    menuResult = await makeMenuQuery(false)
+  }
+  if (menuResult.error) throw menuResult.error
+
+  const items = menuResult.data ?? []
   const availableCount = items.filter((item) => item.is_available).length
   const specialCount = items.filter((item) => item.is_special).length
   const today = new Date().toLocaleDateString('en-US', {
@@ -88,7 +109,7 @@ export default async function AdminMenuPage({ searchParams }) {
             {editItem && <Link className="menu-cancel-link" href={`/admin/menu${filterQuery ? `?${filterQuery}` : ''}#menu-form`}>Cancel edit</Link>}
           </div>
 
-          <form action={saveMenuItem} className="menu-item-form">
+          <form action={saveMenuItem} className={`menu-item-form${categorySchemaAvailable ? ' menu-category-enabled' : ''}`}>
             <input type="hidden" name="id" value={editItem?.id ?? ''} />
             <input type="hidden" name="return_store" value={store} />
             <input type="hidden" name="return_search" value={search} />
@@ -110,6 +131,15 @@ export default async function AdminMenuPage({ searchParams }) {
                 {STORES.map((name) => <option key={name} value={name}>{name}</option>)}
               </select>
             </label>
+            {categorySchemaAvailable && (
+              <label className="menu-field menu-category-field">
+                <span>Sales category</span>
+                <select name="category" defaultValue={editItem?.category || ''}>
+                  <option value="">Uncategorized</option>
+                  {MENU_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+                </select>
+              </label>
+            )}
             <div className="menu-field menu-image-field">
               <div className="menu-image-heading">
                 <label htmlFor="menu-image-upload">Item photo</label>
@@ -145,14 +175,15 @@ export default async function AdminMenuPage({ searchParams }) {
 
           <div className="admin-table-wrap">
             <table className="admin-user-table menu-table">
-              <thead><tr><th>ITEM</th><th>IMAGE</th><th>STORE</th><th>PRICE</th><th>STOCK</th><th>AVAILABILITY</th><th>SPECIAL</th><th>ACTIONS</th></tr></thead>
+              <thead><tr><th>ITEM</th><th>IMAGE</th><th>STORE</th>{categorySchemaAvailable && <th>CATEGORY</th>}<th>PRICE</th><th>STOCK</th><th>AVAILABILITY</th><th>SPECIAL</th><th>ACTIONS</th></tr></thead>
               <tbody>
-                {items.length === 0 && <tr><td className="admin-empty" colSpan="8">{search || store ? 'No menu items match these filters.' : 'No menu items found. Add your first item above.'}</td></tr>}
+                {items.length === 0 && <tr><td className="admin-empty" colSpan={categorySchemaAvailable ? 9 : 8}>{search || store ? 'No menu items match these filters.' : 'No menu items found. Add your first item above.'}</td></tr>}
                 {items.map((item) => (
                   <tr key={item.id}>
                     <td><strong className="menu-item-name">{item.name}</strong></td>
                     <td>{item.image ? <Image unoptimized width={44} height={44} className="menu-table-image" src={menuImageUrl(item.image)} alt="" /> : <span className="menu-not-special">—</span>}</td>
                     <td><span className="menu-store-badge">{item.store}</span></td>
+                    {categorySchemaAvailable && <td>{item.category || 'Uncategorized'}</td>}
                     <td className="menu-price">₱{Number(item.price).toFixed(2)}</td>
                     <td>{item.stock_quantity === null ? <span className="menu-not-special">Not tracked</span> : <strong>{item.stock_quantity} servings</strong>}</td>
                     <td><span className={`admin-status-badge status-${item.is_available ? 'active' : 'inactive'}`}><i />{item.is_available ? 'Available' : 'Sold out'}</span></td>
