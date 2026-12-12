@@ -194,12 +194,13 @@ export default function CheckoutForm({ slots, today, initialName, initialEmail }
             </div>
             <div className="checkout-wallet-details">
               <strong>Recipient: Marlyn Doroja</strong>
-              <a href="tel:+639274555816">+63 927 455 5816</a>
+              <p>GCash number: <a href="tel:+639274558459">+639274558459</a></p>
+              <p>Maya number: <a href="tel:+639954235816">+639954235816</a></p>
             </div>
             <div className="checkout-wallet-qr-grid">
               <figure className="checkout-wallet-qr-card">
                 <figcaption>GCash</figcaption>
-                <Image className="checkout-wallet-qr" src="/gcash-qr.png" alt="Marlyn's GCash payment QR code" width={640} height={640} />
+                <Image className="checkout-wallet-qr" src="/gcash-qr-clean.png" alt="Marlyn's GCash payment QR code" width={640} height={640} />
               </figure>
               <figure className="checkout-wallet-qr-card">
                 <figcaption>Maya (PayMaya)</figcaption>
