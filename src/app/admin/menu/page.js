@@ -6,7 +6,7 @@ import { MENU_CATEGORIES } from '@/lib/menu-categories'
 import AdminNotice from '../_components/AdminNotice'
 import ConfirmMenuDelete from '../_components/ConfirmMenuDelete'
 import MenuFilters from './MenuFilters'
-import { changeMenuItem, saveMenuItem } from '../actions'
+import { changeMenuItem, saveMenuItem, setMenuItemCategory } from '../actions'
 
 const STORES = ['VMES', 'Siomai House', 'Potato Corner', 'Tender Juicy']
 
@@ -66,6 +66,25 @@ export default async function AdminMenuPage({ searchParams }) {
   if (menuResult.error) throw menuResult.error
 
   const items = menuResult.data ?? []
+  let addOnQuery = supabase
+    .from('menu_items')
+    .select(categorySchemaAvailable ? 'id, name, store, category' : 'id, name, store')
+    .eq('is_addon', true)
+    .order('store')
+    .order('name')
+  let addOnResult = await addOnQuery
+  if (categorySchemaAvailable && addOnResult.error?.code === '42703') {
+    categorySchemaAvailable = false
+    addOnQuery = supabase
+      .from('menu_items')
+      .select('id, name, store')
+      .eq('is_addon', true)
+      .order('store')
+      .order('name')
+    addOnResult = await addOnQuery
+  }
+  if (addOnResult.error) throw addOnResult.error
+  const addOnItems = addOnResult.data ?? []
   const availableCount = items.filter((item) => item.is_available).length
   const specialCount = items.filter((item) => item.is_special).length
   const today = new Date().toLocaleDateString('en-US', {
@@ -99,6 +118,11 @@ export default async function AdminMenuPage({ searchParams }) {
 
       <main className="container admin-content menu-admin-content">
         <AdminNotice notice={params.notice} />
+        {!categorySchemaAvailable && (
+          <div className="admin-alert alert-error" role="status">
+            Add-on categories are unavailable until you apply 20261205000200_menu_item_sales_categories.sql and 20261205000300_remove_snacks_category.sql to Supabase.
+          </div>
+        )}
         <section className="menu-form-panel" id="menu-form">
           <div className="menu-form-heading">
             <div>
@@ -219,6 +243,46 @@ export default async function AdminMenuPage({ searchParams }) {
               </tbody>
             </table>
           </div>
+
+          {addOnItems.length > 0 && (
+            <section className="menu-addon-categories" aria-labelledby="addon-category-heading">
+              <div className="admin-panel-heading">
+                <div>
+                  <p className="admin-kicker">DRINKS AND ADD-ONS</p>
+                  <h2 id="addon-category-heading">Add-on categories</h2>
+                </div>
+                <span className="admin-result-count">{addOnItems.length} items</span>
+              </div>
+              <div className="admin-table-wrap">
+                <table className="admin-user-table">
+                  <thead><tr><th>ITEM</th><th>STORE</th><th>CATEGORY</th></tr></thead>
+                  <tbody>
+                    {addOnItems.map((item) => (
+                      <tr key={item.id}>
+                        <td><strong className="menu-item-name">{item.name}</strong></td>
+                        <td><span className="menu-store-badge">{item.store}</span></td>
+                        <td>
+                          {categorySchemaAvailable ? (
+                            <form action={setMenuItemCategory} className="menu-category-form">
+                              <input type="hidden" name="id" value={item.id} />
+                              <input type="hidden" name="store" value={store} />
+                              <input type="hidden" name="search" value={search} />
+                              <label className="sr-only" htmlFor={`addon-category-${item.id}`}>Category for {item.name}</label>
+                              <select id={`addon-category-${item.id}`} name="category" defaultValue={item.category ?? ''}>
+                                <option value="">Uncategorized</option>
+                                {MENU_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+                              </select>
+                              <button className="admin-save-button" type="submit">Save</button>
+                            </form>
+                          ) : <span className="menu-not-special">Uncategorized</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
         </section>
 
         <footer className="admin-footer"><span>&copy; {new Date().getFullYear()} VMES &ndash; De La Salle Araneta University</span><span>For God and Country</span></footer>

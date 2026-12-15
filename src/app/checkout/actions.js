@@ -13,6 +13,22 @@ function formText(formData, name) {
 
 export async function placeOrder(_previousState, formData) {
   const supabase = await createClient()
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError && authError.name !== 'AuthSessionMissingError') throw authError
+  if (!user) redirect('/login')
+
+  const [profileResult, idDocumentResult] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', user.id).single(),
+    supabase.from('id_verification_documents').select('status').eq('user_id', user.id).maybeSingle(),
+  ])
+  if (profileResult.error || idDocumentResult.error) {
+    if (profileResult.error) console.error('Could not check order permissions:', profileResult.error.message)
+    if (idDocumentResult.error) console.error('Could not check ID approval before ordering:', idDocumentResult.error.message)
+    return { error: 'We could not verify your account or ID approval. Please try again.' }
+  }
+  if (profileResult.data.role !== 'admin' && idDocumentResult.data?.status !== 'approved') {
+    return { error: 'Submit a DLSAU ID first and wait for admin approval before placing an order.' }
+  }
 
   const name = formText(formData, 'customer_name')
   const email = formText(formData, 'customer_email')
@@ -99,6 +115,9 @@ export async function placeOrder(_previousState, formData) {
 
   if (error) {
     console.error('Customer order submission failed:', error.message)
+    if (error.message.toLowerCase().includes('submit a dlsau id')) {
+      return { error: 'Submit a DLSAU ID first and wait for admin approval before placing an order.' }
+    }
     if (error.message.toLowerCase().includes('active order')) {
       return { error: 'You already have an active order. Check My orders and place another after it is received or cancelled.' }
     }

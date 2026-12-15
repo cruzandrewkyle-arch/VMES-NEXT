@@ -107,7 +107,7 @@ export default function VerifyIdPage() {
             <div className="alert alert-success">Your ID has been reviewed and approved.</div>
           )}
           {document?.status === 'pending' && canReplace === false && (
-            <div className="alert alert-success">Your ID is awaiting VMES staff review. You can continue using your account.</div>
+            <div className="alert alert-success">Your ID is awaiting VMES staff review. You can browse the menu, but you can place orders only after an admin approves your ID.</div>
           )}
           {document?.status === 'rejected' && (
             <div className="alert alert-error">Your ID could not be verified. Upload a clear photo of your DLSAU ID to request another review.</div>

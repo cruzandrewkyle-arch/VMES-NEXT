@@ -37,6 +37,11 @@
 .menu-primary-button:hover { background: #00a548; }
 
 .menu-list-panel { min-width: 0; }
+.menu-addon-categories { margin-top: 18px; border-top: 1px solid #edf2ee; }
+.menu-addon-categories .admin-panel-heading { padding-top: 21px; }
+.menu-category-form { display: flex; min-width: 180px; align-items: center; gap: 6px; }
+.menu-category-form select { width: 96px; height: 28px; padding: 0 7px; border: 1px solid #dfe9e2; border-radius: 7px; background: #fff; color: #53645a; font: inherit; font-size: 10px; }
+.menu-category-form select:focus-visible { border-color: var(--green); outline: 2px solid rgba(0,177,79,.14); }
 .menu-item-search { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 0 26px 17px; color: #53645a; font-size: 12px; font-weight: 700; }
 .menu-item-search select { height: 42px; min-width: 190px; padding: 0 30px 0 12px; border: 1px solid #e1e9e3; border-radius: 9px; background: #fff; color: #405248; font: inherit; font-size: 12px; }
 .menu-item-search input { width: min(100%, 430px); height: 42px; padding: 0 13px; border: 1px solid #e1e9e3; border-radius: 9px; background: #fff; color: #24372b; font: inherit; font-size: 13px; }

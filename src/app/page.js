@@ -15,7 +15,7 @@ export default async function Home() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const [itemsRes, drinksRes, slotsRes, profileRes] = await Promise.all([
+  const [itemsRes, drinksRes, slotsRes, profileRes, verificationRes] = await Promise.all([
     supabase
       .from('menu_items')
       .select('id, name, price, store, image, stock_quantity, is_special')
@@ -32,8 +32,11 @@ export default async function Home() {
       .order('name'),
     supabase.from('pickup_slots').select('id, slot_time').eq('is_active', true).order('slot_time'),
     user
-      ? supabase.from('profiles').select('full_name, account_type').eq('id', user.id).single()
+      ? supabase.from('profiles').select('full_name, account_type, role').eq('id', user.id).single()
       : Promise.resolve({ data: null }),
+    user
+      ? supabase.from('id_verification_documents').select('status, expires_at').eq('user_id', user.id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ])
 
   const items = (itemsRes.data ?? []).map((i) => ({
@@ -73,6 +76,12 @@ export default async function Home() {
       greeting={greeting}
       isGuest={!user}
       profile={profileRes.data}
+      canOrder={!user || profileRes.data?.role === 'admin' || verificationRes.data?.status === 'approved'}
+      idReviewStatus={verificationRes.data?.status === 'pending'
+        && new Date(verificationRes.data.expires_at) <= new Date()
+        ? 'expired'
+        : verificationRes.data?.status ?? null}
+      idReviewError={Boolean(verificationRes.error)}
       loadError={Boolean(itemsRes.error || drinksRes.error)}
       footer={<Footer />}
     >

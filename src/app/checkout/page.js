@@ -22,6 +22,29 @@ export default async function CheckoutPage() {
   if (authError && authError.name !== 'AuthSessionMissingError') throw authError
   if (!user) redirect('/login')
 
+  const [accountResult, idDocumentResult] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', user.id).single(),
+    supabase.from('id_verification_documents').select('status').eq('user_id', user.id).maybeSingle(),
+  ])
+  if (accountResult.error) throw accountResult.error
+  if (idDocumentResult.error) throw idDocumentResult.error
+
+  if (accountResult.data.role !== 'admin' && idDocumentResult.data?.status !== 'approved') {
+    return (
+      <main className="checkout-page">
+        <header className="checkout-header">
+          <Link href="/" className="checkout-back">&larr; Back to menu</Link>
+          <span>VMES <small>Canteen Reservation System</small></span>
+        </header>
+        <section className="checkout-empty">
+          <h2>ID approval required</h2>
+          <p>Submit your DLSAU ID and wait for admin approval before placing an order. You can continue browsing the menu.</p>
+          <Link className="checkout-primary" href="/verify-id">Submit DLSAU ID</Link>
+        </section>
+      </main>
+    )
+  }
+
   const [activeOrderResult, profileResult, slotsResult] = await Promise.all([
     supabase
       .from('reservations')

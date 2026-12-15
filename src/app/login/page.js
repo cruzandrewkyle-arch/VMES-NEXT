@@ -74,30 +74,6 @@ export default function LoginPage() {
       return
     }
 
-    if (profile.role !== 'admin') {
-      const { data: idDocument, error: documentError } = await supabase
-        .from('id_verification_documents')
-        .select('status, expires_at')
-        .eq('user_id', data.user.id)
-        .maybeSingle()
-
-      if (documentError) {
-        await supabase.auth.signOut()
-        setLoading(false)
-        setError('We could not load your ID verification status. Please try again or contact the canteen.')
-        return
-      }
-
-      if (!idDocument
-        || idDocument.status === 'rejected'
-        || idDocument.status === 'expired'
-        || (idDocument.status !== 'approved' && new Date(idDocument.expires_at) <= new Date())) {
-        router.push('/verify-id')
-        router.refresh()
-        return
-      }
-    }
-
     router.push(profile.role === 'admin' ? '/admin' : '/')
     router.refresh()
   }

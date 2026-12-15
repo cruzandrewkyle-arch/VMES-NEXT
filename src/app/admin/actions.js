@@ -239,6 +239,37 @@ export async function saveMenuItem(formData) {
   notify(returnPath, id ? 'item-updated' : 'item-added', '#menu-list')
 }
 
+export async function setMenuItemCategory(formData) {
+  const { supabase } = await requireAdmin()
+  const id = Number(formText(formData, 'id'))
+  const category = formText(formData, 'category')
+  const returnStore = STORES.includes(formText(formData, 'store')) ? formText(formData, 'store') : ''
+  const returnSearch = formText(formData, 'search').slice(0, 100)
+  const returnPath = menuReturnPath(returnSearch, returnStore)
+
+  if (!Number.isSafeInteger(id) || id < 1
+    || (category && !MENU_CATEGORIES.includes(category))) {
+    notify(returnPath, 'category-invalid', '#menu-list')
+  }
+
+  const { data, error } = await supabase
+    .from('menu_items')
+    .update({ category: category || null })
+    .eq('id', id)
+    .select('id')
+    .maybeSingle()
+
+  if (error) {
+    console.error('Admin menu category update failed:', error.message)
+    notify(returnPath, 'category-update-failed', '#menu-list')
+  }
+  if (!data) notify(returnPath, 'category-not-found', '#menu-list')
+
+  revalidatePath('/admin/menu')
+  revalidatePath('/admin/reports')
+  notify(returnPath, 'category-updated', '#menu-list')
+}
+
 export async function hideReservationFromAdmin(formData) {
   const { supabase } = await requireAdmin()
   const id = Number(formText(formData, 'reservation_id'))

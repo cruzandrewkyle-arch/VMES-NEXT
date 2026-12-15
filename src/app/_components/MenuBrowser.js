@@ -46,7 +46,7 @@ const cartItemKey = (item) =>
   ])
 
 export default function MenuBrowser({
-  stalls, items, drinkAddOns, special, slots, greeting, isGuest, profile, loadError, footer, children,
+  stalls, items, drinkAddOns, special, slots, greeting, isGuest, profile, canOrder, idReviewStatus, idReviewError, loadError, footer, children,
 }) {
   const [stall, setStall] = useState(stalls[0].key)
   const [query, setQuery] = useState('')
@@ -54,6 +54,7 @@ export default function MenuBrowser({
   const [loaded, setLoaded] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
+  const [idReviewOpen, setIdReviewOpen] = useState(false)
   const [addOnItem, setAddOnItem] = useState(null)
   const [addOns, setAddOns] = useState({ extraRice: false, drinks: [] })
   const [flavorItem, setFlavorItem] = useState(null)
@@ -62,21 +63,21 @@ export default function MenuBrowser({
 
   // Load the saved cart (logged-in users only)
   useEffect(() => {
-    if (!isGuest) {
+    if (!isGuest && canOrder) {
       try {
         const data = JSON.parse(localStorage.getItem(KEY))
         if (Array.isArray(data)) setCart(data)
       } catch {}
     }
     setLoaded(true)
-  }, [isGuest])
+  }, [isGuest, canOrder])
 
   // Save the cart whenever it changes
   useEffect(() => {
-    if (loaded && !isGuest) {
+    if (loaded && !isGuest && canOrder) {
       try { localStorage.setItem(KEY, JSON.stringify(cart)) } catch {}
     }
-  }, [cart, loaded, isGuest])
+  }, [cart, loaded, isGuest, canOrder])
 
   // Escape closes the cart and the modal
   useEffect(() => {
@@ -84,6 +85,7 @@ export default function MenuBrowser({
       if (e.key === 'Escape') {
         setCartOpen(false)
         setLoginOpen(false)
+        setIdReviewOpen(false)
         setAddOnItem(null)
         setFlavorItem(null)
       }
@@ -94,6 +96,7 @@ export default function MenuBrowser({
 
   function addToCart(item) {
     if (isGuest) { setLoginOpen(true); return }
+    if (!canOrder) { setIdReviewOpen(true); return }
     if (item.stock_quantity !== null
       && cartQuantityForItem(item.id) >= item.stock_quantity) return
     if (item.store === 'Potato Corner') {
@@ -199,6 +202,7 @@ export default function MenuBrowser({
               <span className="caret">▾</span>
               <div className="u-dd">
                 <Link href="/orders">My orders</Link>
+                {!canOrder && <Link href="/verify-id">Submit DLSAU ID</Link>}
                 <div onClick={() => { try { localStorage.removeItem(KEY) } catch {} }}>
                   <LogoutButton className="out" />
                 </div>
@@ -370,7 +374,11 @@ export default function MenuBrowser({
         className={`cart-fab${bump ? ' bump' : ''}`}
         type="button"
         aria-label="View cart"
-        onClick={() => (isGuest ? setLoginOpen(true) : setCartOpen(true))}
+        onClick={() => {
+          if (isGuest) setLoginOpen(true)
+          else if (!canOrder) setIdReviewOpen(true)
+          else setCartOpen(true)
+        }}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M6 7h12l-1 13H7L6 7z" /><path d="M9 7a3 3 0 0 1 6 0" />
@@ -548,6 +556,26 @@ export default function MenuBrowser({
               <Link className="btn-g" href="/login">Sign in</Link>
               <Link className="btn-out" href="/register">Register</Link>
               <button type="button" className="lm-close" onClick={() => setLoginOpen(false)}>Keep browsing</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {!isGuest && !canOrder && idReviewOpen && (
+        <div className="login-modal" onClick={(event) => { if (event.target === event.currentTarget) setIdReviewOpen(false) }}>
+          <div className="lm-box" role="dialog" aria-modal="true" aria-labelledby="id-review-title">
+            <h3 id="id-review-title">{idReviewError ? 'ID review status unavailable' : 'ID approval required'}</h3>
+            <p>
+              {idReviewError
+                ? 'We could not check your DLSAU ID review status. Please try again before ordering.'
+                : idReviewStatus === 'pending'
+                  ? 'Your DLSAU ID is awaiting admin review. You can browse the menu, but you must wait for approval before ordering.'
+                  : 'Submit a DLSAU ID first. You can browse the menu, but you must wait for admin approval before ordering.'}
+            </p>
+            <div className="lm-actions">
+              <Link className="btn-g" href="/verify-id">
+                {idReviewStatus === 'pending' ? 'View ID review' : 'Submit DLSAU ID'}
+              </Link>
+              <button type="button" className="lm-close" onClick={() => setIdReviewOpen(false)}>Keep browsing</button>
             </div>
           </div>
         </div>
