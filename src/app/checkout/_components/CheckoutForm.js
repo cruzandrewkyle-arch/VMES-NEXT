@@ -36,7 +36,22 @@ const addOnLabels = (addOns = {}) => [
   ...selectedDrinks(addOns).map((drink) => drink.name),
 ].filter(Boolean)
 
-export default function CheckoutForm({ slots, today, initialName, initialEmail }) {
+function currentManilaTime() {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Manila',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date())
+}
+
+function nextMinute(time) {
+  const [hour, minute] = time.split(':').map(Number)
+  const next = Math.min(hour * 60 + minute + 1, 1439)
+  return `${String(Math.floor(next / 60)).padStart(2, '0')}:${String(next % 60).padStart(2, '0')}`
+}
+
+export default function CheckoutForm({ deliverySlots, today, currentTime, initialName, initialEmail }) {
   const cartSnapshot = useSyncExternalStore(subscribeToCart, getCartSnapshot, getServerCartSnapshot)
   const loaded = useSyncExternalStore(subscribeToHydration, getHydrationSnapshot, getServerHydrationSnapshot)
   const cart = useMemo(() => {
@@ -79,14 +94,72 @@ export default function CheckoutForm({ slots, today, initialName, initialEmail }
     }
   }, [cartSnapshot])
   const [fulfillment, setFulfillment] = useState('pickup')
+  const [pickupDate, setPickupDate] = useState(today)
+  const [pickupTime, setPickupTime] = useState('')
+  const [pickupTimeError, setPickupTimeError] = useState('')
+  const [manilaTime, setManilaTime] = useState(currentTime)
   const [payment, setPayment] = useState('cash_on_pickup')
   const [state, formAction, pending] = useActionState(placeOrder, INITIAL_STATE)
 
+  const availableDeliverySlots = deliverySlots.filter(
+    (slot) => pickupDate !== today || slot.value.slice(0, 5) > manilaTime
+  )
+  const pickupTimesRemainToday = pickupDate !== today || manilaTime < '17:00'
   const total = cart.reduce((sum, item) => sum + itemTotal(item) * item.qty, 0)
 
   function changeFulfillment(next) {
     setFulfillment(next)
+    setPickupTime('')
+    setPickupTimeError('')
     setPayment(next === 'pickup' ? 'cash_on_pickup' : 'cash_on_delivery')
+  }
+
+  function refreshManilaTime() {
+    const now = currentManilaTime()
+    setManilaTime(now)
+    if (pickupDate === today && pickupTime && pickupTime.slice(0, 5) <= now) {
+      setPickupTimeError('Choose a time later than now.')
+    }
+  }
+
+  function changePickupDate(value) {
+    setPickupDate(value)
+    setPickupTime('')
+    setPickupTimeError('')
+    setManilaTime(currentManilaTime())
+  }
+
+  function changePickupTime(value) {
+    setPickupTime(value)
+    if (!value) {
+      setPickupTimeError('')
+      return
+    }
+
+    const [hour, minute] = value.split(':').map(Number)
+    const minutes = hour * 60 + minute
+    const now = currentManilaTime()
+    setManilaTime(now)
+    if (pickupDate === today && value <= now) {
+      setPickupTimeError('Choose a pickup time later than now.')
+    } else if (minutes < 450 || minutes > 1020) {
+      setPickupTimeError('Pickup time must be between 7:30 AM and 5:00 PM.')
+    } else if (value === '10:00' || value === '14:30') {
+      setPickupTimeError('10:00 AM and 2:30 PM are reserved for delivery.')
+    } else {
+      setPickupTimeError('')
+    }
+  }
+
+  function changeDeliveryTime(value) {
+    const now = currentManilaTime()
+    setManilaTime(now)
+    setPickupTime(value)
+    setPickupTimeError(
+      pickupDate === today && value.slice(0, 5) <= now
+        ? 'Choose a delivery time later than now.'
+        : ''
+    )
   }
 
   if (!loaded) return <p className="checkout-loading">Loading your cart…</p>
@@ -156,16 +229,53 @@ export default function CheckoutForm({ slots, today, initialName, initialEmail }
         <div className="checkout-fields two checkout-schedule">
           <label className="checkout-field">
             <span>{fulfillment === 'delivery' ? 'Delivery date' : 'Pickup date'}</span>
-            <input name="pickup_date" type="date" required min={today} defaultValue={today} />
+            <input
+              name="pickup_date"
+              type="date"
+              required
+              min={today}
+              value={pickupDate}
+              onChange={(event) => changePickupDate(event.target.value)}
+            />
           </label>
           <label className="checkout-field">
             <span>{fulfillment === 'delivery' ? 'Delivery time' : 'Pickup time'}</span>
-            <select name="pickup_time" required defaultValue="">
-              <option value="" disabled>Choose a time slot</option>
-              {slots.map((slot) => <option key={slot.value} value={slot.value}>{slot.label}</option>)}
-            </select>
+            {fulfillment === 'delivery' ? (
+              <select
+                name="pickup_time"
+                required
+                value={pickupTime}
+                onFocus={refreshManilaTime}
+                onChange={(event) => changeDeliveryTime(event.target.value)}
+              >
+                <option value="" disabled>Choose a time slot</option>
+                {availableDeliverySlots.map((slot) => <option key={slot.value} value={slot.value}>{slot.label}</option>)}
+              </select>
+            ) : (
+              <input
+                name="pickup_time"
+                type="time"
+                required
+                min={pickupDate === today ? nextMinute(manilaTime) : '07:30'}
+                max="17:00"
+                step="60"
+                value={pickupTime}
+                onFocus={refreshManilaTime}
+                onChange={(event) => changePickupTime(event.target.value)}
+              />
+            )}
+            {fulfillment === 'pickup' && (
+              <small>Enter a time from 7:30 AM to 5:00 PM. 10:00 AM and 2:30 PM are delivery-only.</small>
+            )}
           </label>
         </div>
+        {pickupTimeError && <p className="checkout-error" role="alert">{pickupTimeError}</p>}
+        {fulfillment === 'pickup' && !pickupTimesRemainToday && (
+          <p className="checkout-note">No pickup times remain today. Choose a future date.</p>
+        )}
+        {fulfillment === 'delivery' && !availableDeliverySlots.length && (
+          <p className="checkout-note">No delivery times remain on this date. Choose a future date.</p>
+        )}
 
         <h2 className="checkout-section-title">Payment method</h2>
         <div className="checkout-choice-row checkout-payment-row">
@@ -231,10 +341,12 @@ export default function CheckoutForm({ slots, today, initialName, initialEmail }
         <div className="checkout-total"><span>Total</span><strong>{peso(total)}</strong></div>
         <input type="hidden" name="cart" value={JSON.stringify(cart)} />
         {state.error && <p className="checkout-error" role="alert">{state.error}</p>}
-        <button className="checkout-primary" type="submit" disabled={pending || !slots.length}>
+        <button className="checkout-primary" type="submit" disabled={pending
+          || Boolean(pickupTimeError)
+          || (fulfillment === 'pickup' && !pickupTimesRemainToday)
+          || (fulfillment === 'delivery' && !availableDeliverySlots.length)}>
           {pending ? 'Placing order…' : 'Place order'}
         </button>
-        {!slots.length && <p className="checkout-note">Ordering is unavailable because no time slots are open.</p>}
         <p className="checkout-note">Your order will be sent to the canteen for confirmation.</p>
       </aside>
     </form>

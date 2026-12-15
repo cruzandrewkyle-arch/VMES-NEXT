@@ -5,15 +5,21 @@ import { formatSlot } from '@/lib/menu'
 import CheckoutForm from './_components/CheckoutForm'
 import '@/styles/dashboard.css'
 
-function manilaToday() {
+function manilaDateAndTime() {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Manila',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
   }).formatToParts(new Date())
   const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]))
-  return `${values.year}-${values.month}-${values.day}`
+  return {
+    today: `${values.year}-${values.month}-${values.day}`,
+    currentTime: `${values.hour}:${values.minute}`,
+  }
 }
 
 export default async function CheckoutPage() {
@@ -45,7 +51,7 @@ export default async function CheckoutPage() {
     )
   }
 
-  const [activeOrderResult, profileResult, slotsResult] = await Promise.all([
+  const [activeOrderResult, profileResult, deliverySlotsResult] = await Promise.all([
     supabase
       .from('reservations')
       .select('id')
@@ -54,17 +60,20 @@ export default async function CheckoutPage() {
       .limit(1)
       .maybeSingle(),
     supabase.from('profiles').select('full_name, email').eq('id', user.id).single(),
-    supabase.from('pickup_slots').select('id, slot_time').eq('is_active', true).order('slot_time'),
+    supabase.from('delivery_slots').select('slot_time, is_active').order('slot_time'),
   ])
   if (activeOrderResult.error) throw activeOrderResult.error
   if (profileResult.error) throw profileResult.error
-  if (slotsResult.error) throw slotsResult.error
+  if (deliverySlotsResult.error) throw deliverySlotsResult.error
   if (activeOrderResult.data) redirect('/orders?active=1')
 
-  const slots = (slotsResult.data ?? []).map((slot) => ({
-    value: slot.slot_time,
-    label: formatSlot(slot.slot_time),
-  }))
+  const deliverySlots = (deliverySlotsResult.data ?? [])
+    .filter((slot) => slot.is_active)
+    .map((slot) => ({
+      value: slot.slot_time,
+      label: formatSlot(slot.slot_time),
+    }))
+  const { today, currentTime } = manilaDateAndTime()
 
   return (
     <main className="checkout-page">
@@ -77,8 +86,9 @@ export default async function CheckoutPage() {
         <h1>Checkout</h1>
         <p className="checkout-intro">Choose pickup or campus delivery, then tell us when and how you&apos;ll pay.</p>
         <CheckoutForm
-          slots={slots}
-          today={manilaToday()}
+          deliverySlots={deliverySlots}
+          today={today}
+          currentTime={currentTime}
           initialName={profileResult.data.full_name ?? ''}
           initialEmail={profileResult.data.email ?? user.email ?? ''}
         />

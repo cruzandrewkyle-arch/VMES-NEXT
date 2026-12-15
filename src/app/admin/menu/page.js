@@ -198,7 +198,18 @@ export default async function AdminMenuPage({ searchParams }) {
           <MenuFilters key={`${store}:${search}`} search={search} store={store} stores={STORES} />
 
           <div className="admin-table-wrap">
-            <table className="admin-user-table menu-table">
+            <table className={`admin-user-table menu-table${categorySchemaAvailable ? ' menu-table-with-category' : ' menu-table-without-category'}`}>
+              <colgroup>
+                <col className="menu-col-item" />
+                <col className="menu-col-image" />
+                <col className="menu-col-store" />
+                {categorySchemaAvailable && <col className="menu-col-category" />}
+                <col className="menu-col-price" />
+                <col className="menu-col-stock" />
+                <col className="menu-col-availability" />
+                <col className="menu-col-special" />
+                <col className="menu-col-actions" />
+              </colgroup>
               <thead><tr><th>ITEM</th><th>IMAGE</th><th>STORE</th>{categorySchemaAvailable && <th>CATEGORY</th>}<th>PRICE</th><th>STOCK</th><th>AVAILABILITY</th><th>SPECIAL</th><th>ACTIONS</th></tr></thead>
               <tbody>
                 {items.length === 0 && <tr><td className="admin-empty" colSpan={categorySchemaAvailable ? 9 : 8}>{search || store ? 'No menu items match these filters.' : 'No menu items found. Add your first item above.'}</td></tr>}

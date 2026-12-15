@@ -167,11 +167,10 @@ export async function saveMenuItem(formData) {
   }
 
   let oldImage = null
-  let oldStore = null
   if (id) {
     const { data: existingItem, error } = await supabase
       .from('menu_items')
-      .select('image, store')
+      .select('image')
       .eq('id', id)
       .maybeSingle()
     if (error) {
@@ -180,7 +179,6 @@ export async function saveMenuItem(formData) {
     }
     if (!existingItem) notify(menuReturnPath(returnSearch, returnStore), 'item-not-found', '#menu-form')
     oldImage = existingItem.image
-    oldStore = existingItem.store
   }
 
   let image = removeImage ? null : oldImage
@@ -232,9 +230,8 @@ export async function saveMenuItem(formData) {
 
   refreshAdminPages()
   const searchStillMatches = !returnSearch || name.toLowerCase().includes(returnSearch.toLowerCase())
-  const filtersStillMatch = oldStore === store && searchStillMatches
-  const returnPath = id && !filtersStillMatch
-    ? '/admin/menu'
+  const returnPath = id
+    ? menuReturnPath(searchStillMatches ? returnSearch : '', store)
     : menuReturnPath(returnSearch, returnStore)
   notify(returnPath, id ? 'item-updated' : 'item-added', '#menu-list')
 }

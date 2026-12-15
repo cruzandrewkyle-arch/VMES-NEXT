@@ -23,6 +23,8 @@ ID images are deleted after 30 days by the daily Vercel cron at `/api/cron/clean
 
 To seed or restore the menu data for all three stores in one run, apply [`supabase/migrations/20261121002000_all_store_menus.sql`](./supabase/migrations/20261121002000_all_store_menus.sql) in the Supabase SQL Editor. It adds any missing VMES daily dishes, sets VMES Chicken Adobo to ₱100, replaces Potato Corner's old items with six flavored-fries sizes, and leaves Siomai House with Pork-Shrimp Siomai (₱60) and Gulaman (₱20). Customers can optionally add rice to Pork-Shrimp Siomai for ₱15 per serving. It is safe to run again; the VMES items are not duplicated and the Potato Corner and Siomai House menus are reset to the listed items.
 
+To rename VMES Burger Meal to Burger Steak and permanently remove VMES Flavored Fries - Regular, Flavored Fries - Tera, and Iced Tea from the menu, apply [`supabase/migrations/20261215010000_correct_vmes_menu_items.sql`](./supabase/migrations/20261215010000_correct_vmes_menu_items.sql), then [`supabase/migrations/20261215020000_remove_misplaced_vmes_menu_items.sql`](./supabase/migrations/20261215020000_remove_misplaced_vmes_menu_items.sql). The removal is limited to VMES, so Potato Corner's fries remain unchanged.
+
 To restore only Potato Corner's Regular and Tera fries without resetting its other menu items, apply [`supabase/migrations/20261128000000_restore_potato_corner_fries.sql`](./supabase/migrations/20261128000000_restore_potato_corner_fries.sql) in the Supabase SQL Editor. It adds either item if missing and makes both available at their seeded prices.
 
 To add the Tender Juicy stall and its breakfast, hotdog, and sandwich menu, apply [`supabase/migrations/20261127002000_add_tender_juicy_store.sql`](./supabase/migrations/20261127002000_add_tender_juicy_store.sql) first, then [`supabase/migrations/20261127003000_tender_juicy_menu_and_orders.sql`](./supabase/migrations/20261127003000_tender_juicy_menu_and_orders.sql). The second migration seeds or updates its 20 items and enables admin editing and customer checkout for the new stall.
@@ -52,6 +54,8 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 ## Customer checkout
 
 Apply [`supabase/migrations/20261122000000_customer_checkout.sql`](./supabase/migrations/20261122000000_customer_checkout.sql) to the same Supabase project before enabling customer checkout. It adds campus pickup/delivery and payment details to reservations and a database-validated order function. Customers choose an active time slot and use a `@dlsau.edu.ph` email. GCash payments use the QR shown at checkout and on order confirmation; payments are manually verified by canteen staff, not processed by the app.
+
+Apply [`supabase/migrations/20261215000000_delivery_only_time_slots.sql`](./supabase/migrations/20261215000000_delivery_only_time_slots.sql) to set delivery-only times to 10:00 AM and 2:30 PM. Pickup time is entered directly and must be between 7:30 AM and 5:00 PM.
 
 Customers may have only one active order at a time. The order history is available from **My orders**; once every reservation in a checkout is marked **Received** by staff, the customer can place another order. Cancelled orders also release the ordering lock.
 

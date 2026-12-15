@@ -11,6 +11,21 @@ function formText(formData, name) {
   return typeof value === 'string' ? value.trim() : ''
 }
 
+function isPickupTimeWithinHours(time) {
+  const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(time)
+  if (!match) return false
+
+  const hour = Number(match[1])
+  const minute = Number(match[2])
+  const second = Number(match[3] ?? 0)
+  const minutesAfterMidnight = hour * 60 + minute
+  return hour <= 23
+    && minute <= 59
+    && second === 0
+    && minutesAfterMidnight >= 450
+    && minutesAfterMidnight <= 1020
+}
+
 export async function placeOrder(_previousState, formData) {
   const supabase = await createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
@@ -59,6 +74,7 @@ export async function placeOrder(_previousState, formData) {
     || !['pickup', 'delivery'].includes(fulfillment)
     || !/^\d{4}-\d{2}-\d{2}$/.test(date)
     || !TIME_PATTERN.test(time)
+    || (!isDelivery && !isPickupTimeWithinHours(time))
     || !validPayment
     || (isDelivery && (
       location.length < 2 || location.length > 160
@@ -68,6 +84,22 @@ export async function placeOrder(_previousState, formData) {
     ))
     || !Array.isArray(cart) || cart.length < 1 || cart.length > 40) {
     return { error: 'Please check your contact details, delivery information, and order options.' }
+  }
+
+  const { data: deliverySlot, error: deliverySlotError } = await supabase
+    .from('delivery_slots')
+    .select('slot_time, is_active')
+    .eq('slot_time', time)
+    .maybeSingle()
+  if (deliverySlotError) {
+    console.error('Could not verify delivery schedule:', deliverySlotError.message)
+    return { error: 'We could not verify the available time slots. Please try again.' }
+  }
+  if (isDelivery && !deliverySlot?.is_active) {
+    return { error: 'Delivery is available only at 10:00 AM and 2:30 PM.' }
+  }
+  if (!isDelivery && deliverySlot) {
+    return { error: '10:00 AM and 2:30 PM are delivery-only. Choose another pickup time.' }
   }
 
   const orderCart = []
@@ -129,6 +161,9 @@ export async function placeOrder(_previousState, formData) {
     }
     if (error.message.toLowerCase().includes('not enough servings remain')) {
       return { error: 'An item in your cart has sold out or has fewer servings remaining. Update your cart and try again.' }
+    }
+    if (error.message.toLowerCase().includes('future scheduled date and time')) {
+      return { error: 'Choose a pickup or delivery time later than now.' }
     }
     return {
       error: error.message.toLowerCase().includes('time slot') || error.message.toLowerCase().includes('scheduled')

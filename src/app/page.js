@@ -15,7 +15,7 @@ export default async function Home() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const [itemsRes, drinksRes, slotsRes, profileRes, verificationRes] = await Promise.all([
+  const [itemsRes, drinksRes, deliverySlotsRes, profileRes, verificationRes] = await Promise.all([
     supabase
       .from('menu_items')
       .select('id, name, price, store, image, stock_quantity, is_special')
@@ -30,7 +30,7 @@ export default async function Home() {
       .eq('is_available', true)
       .eq('is_addon', true)
       .order('name'),
-    supabase.from('pickup_slots').select('id, slot_time').eq('is_active', true).order('slot_time'),
+    supabase.from('delivery_slots').select('slot_time').eq('is_active', true).order('slot_time'),
     user
       ? supabase.from('profiles').select('full_name, account_type, role').eq('id', user.id).single()
       : Promise.resolve({ data: null }),
@@ -38,6 +38,7 @@ export default async function Home() {
       ? supabase.from('id_verification_documents').select('status, expires_at').eq('user_id', user.id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
   ])
+  if (deliverySlotsRes.error) throw deliverySlotsRes.error
 
   const items = (itemsRes.data ?? []).map((i) => ({
     ...i,
@@ -50,8 +51,8 @@ export default async function Home() {
     id: Number(drink.id),
     price: Number(drink.price),
   }))
-  const slots = (slotsRes.data ?? []).map((s) => ({
-    id: s.id,
+  const slots = (deliverySlotsRes.data ?? []).map((s) => ({
+    id: s.slot_time,
     value: s.slot_time,
     label: formatSlot(s.slot_time),
   }))
