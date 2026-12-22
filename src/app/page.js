@@ -9,9 +9,11 @@ const STALLS = [
   { key: 'Siomai House',  name: 'Siomai House',  desc: 'Siomai, dumplings and rice toppings', icon: '🥟' },
   { key: 'Potato Corner', name: 'Potato Corner', desc: 'Flavored fries and snacks',           icon: '🍟' },
   { key: 'Tender Juicy',  name: 'Tender Juicy',  desc: 'Breakfast, hotdogs and sandwiches',    icon: '🌭' },
+  { key: 'VMES Fried Noodles', name: 'VMES Fried Noodles', desc: 'Fried noodles and noodle meals', icon: '🍜' },
 ]
 
-export default async function Home() {
+export default async function Home({ searchParams }) {
+  const params = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -25,10 +27,11 @@ export default async function Home() {
       .order('name'),
     supabase
       .from('menu_items')
-      .select('id, name, price')
-      .eq('store', 'VMES')
+      .select('id, name, price, store')
+      .in('store', ['VMES', 'VMES Fried Noodles'])
       .eq('is_available', true)
       .eq('is_addon', true)
+      .order('store')
       .order('name'),
     supabase.from('delivery_slots').select('slot_time').eq('is_active', true).order('slot_time'),
     user
@@ -76,6 +79,7 @@ export default async function Home() {
       slots={slots}
       greeting={greeting}
       isGuest={!user}
+      skipWelcome={params?.welcome === 'skip'}
       profile={profileRes.data}
       canOrder={!user || profileRes.data?.role === 'admin' || verificationRes.data?.status === 'approved'}
       idReviewStatus={verificationRes.data?.status === 'pending'

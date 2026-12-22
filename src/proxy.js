@@ -65,7 +65,6 @@ export async function proxy(request) {
   if (isAuthRoute) return redirect(isAdmin ? '/admin' : '/')
   if (pathname === '/verify-id' && isAdmin) return redirect('/admin')
   if (isAdminRoute && !isAdmin) return redirect('/')
-  if (isAdmin && pathname === '/') return redirect('/admin')
 
   return response
 }

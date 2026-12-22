@@ -14,13 +14,14 @@ export default async function CheckoutCompletePage({ searchParams }) {
     const supabase = await createClient()
     const { data, error } = await supabase
       .from('reservations')
-      .select('reference_code, store, total_amount, reservation_items(item_name, quantity, unit_price, line_total)')
+      .select('reference_code, order_group_id, store, total_amount, reservation_items(item_name, quantity, unit_price, line_total)')
       .in('reference_code', references)
       .order('store')
 
     if (error) throw error
     orders = (data ?? []).map((order) => ({
       referenceCode: order.reference_code,
+      orderGroupId: order.order_group_id,
       store: order.store,
       total: Number(order.total_amount),
       items: (order.reservation_items ?? []).map((item) => ({

@@ -512,7 +512,16 @@ export default function RegisterPage() {
         </aside>
 
         <main className="auth-form">
-          <Link className="back-home" href="/">&larr; Back to home</Link>
+          <Link
+            className="back-home"
+            href="/?welcome=skip"
+            onClick={(event) => {
+              event.preventDefault()
+              window.location.assign(event.currentTarget.href)
+            }}
+          >
+            &larr; Back to home
+          </Link>
           <img className="mobile-logo" src="/logo.png" alt="De La Salle Araneta University seal" />
           <h1>Create your account</h1>
           <p className="sub">Complete the form below to register.</p>

@@ -8,7 +8,7 @@ import ConfirmMenuDelete from '../_components/ConfirmMenuDelete'
 import MenuFilters from './MenuFilters'
 import { changeMenuItem, saveMenuItem, setMenuItemCategory } from '../actions'
 
-const STORES = ['VMES', 'Siomai House', 'Potato Corner', 'Tender Juicy']
+const STORES = ['VMES', 'Siomai House', 'Potato Corner', 'Tender Juicy', 'VMES Fried Noodles']
 
 export default async function AdminMenuPage({ searchParams }) {
   const { supabase } = await requireAdmin()

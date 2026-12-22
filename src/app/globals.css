@@ -1,0 +1,57 @@
+:root {
+  --vmes-brand: #00B14F;
+  --vmes-brand-hover: #00A046;
+  --vmes-brand-dark: #00873C;
+  --vmes-brand-deep: #00692F;
+  --vmes-forest: #0A2A14;
+  --vmes-ink: #1C1C1C;
+  --vmes-muted: #4B5563;
+  --vmes-canvas: #F4F7F5;
+  --vmes-surface: #fff;
+  --vmes-border: #E3E5E8;
+  --vmes-mint: #E6F7EC;
+  --vmes-field: #F2F3F5;
+  --vmes-danger: #D92D20;
+  --vmes-font-sans: 'Plus Jakarta Sans', sans-serif;
+  --vmes-card-radius: 20px;
+  --vmes-card-shadow: 0 2px 12px rgba(10, 42, 20, .08);
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--vmes-ink);
+  font-family: var(--vmes-font-sans);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Hide the page scrollbar without disabling wheel, touch, or keyboard scrolling. */
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
+::selection {
+  background: #BFE2CA;
+  color: var(--vmes-forest);
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--vmes-brand-deep);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

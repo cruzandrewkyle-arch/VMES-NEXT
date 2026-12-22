@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import LogoutButton from '../logout-button'
 
@@ -46,7 +46,7 @@ const cartItemKey = (item) =>
   ])
 
 export default function MenuBrowser({
-  stalls, items, drinkAddOns, special, slots, greeting, isGuest, profile, canOrder, idReviewStatus, idReviewError, loadError, footer, children,
+  stalls, items, drinkAddOns, special, slots, greeting, isGuest, skipWelcome, profile, canOrder, idReviewStatus, idReviewError, loadError, footer, children,
 }) {
   const [stall, setStall] = useState(stalls[0].key)
   const [query, setQuery] = useState('')
@@ -60,16 +60,23 @@ export default function MenuBrowser({
   const [flavorItem, setFlavorItem] = useState(null)
   const [selectedFlavors, setSelectedFlavors] = useState([])
   const [bump, setBump] = useState(false)
+  const [cartNotice, setCartNotice] = useState('')
+  const [welcomeOpen, setWelcomeOpen] = useState(isGuest && !skipWelcome)
+  const [welcomeClosing, setWelcomeClosing] = useState(false)
+  const welcomeButtonRef = useRef(null)
 
   // Load the saved cart (logged-in users only)
   useEffect(() => {
-    if (!isGuest && canOrder) {
-      try {
-        const data = JSON.parse(localStorage.getItem(KEY))
-        if (Array.isArray(data)) setCart(data)
-      } catch {}
-    }
-    setLoaded(true)
+    const timeout = window.setTimeout(() => {
+      if (!isGuest && canOrder) {
+        try {
+          const data = JSON.parse(localStorage.getItem(KEY))
+          if (Array.isArray(data)) setCart(data)
+        } catch {}
+      }
+      setLoaded(true)
+    }, 0)
+    return () => window.clearTimeout(timeout)
   }, [isGuest, canOrder])
 
   // Save the cart whenever it changes
@@ -94,6 +101,22 @@ export default function MenuBrowser({
     return () => document.removeEventListener('keydown', onKey)
   }, [])
 
+  useEffect(() => {
+    if (!welcomeOpen) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    welcomeButtonRef.current?.focus()
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [welcomeOpen])
+
+  useEffect(() => {
+    if (!cartNotice) return undefined
+    const timeout = window.setTimeout(() => setCartNotice(''), 2200)
+    return () => window.clearTimeout(timeout)
+  }, [cartNotice])
+
   function addToCart(item) {
     if (isGuest) { setLoginOpen(true); return }
     if (!canOrder) { setIdReviewOpen(true); return }
@@ -105,6 +128,7 @@ export default function MenuBrowser({
       return
     }
     if (item.store === 'VMES'
+      || item.store === 'VMES Fried Noodles'
       || (item.store === 'Siomai House' && item.name.toLowerCase() === 'pork-shrimp siomai')) {
       setAddOnItem(item)
       setAddOns({ extraRice: false, drinks: [] })
@@ -138,6 +162,7 @@ export default function MenuBrowser({
     })
     setBump(true)
     setTimeout(() => setBump(false), 300)
+    setCartNotice(`${configuredItem.name} added to your cart`)
     setAddOnItem(null)
     setFlavorItem(null)
   }
@@ -173,20 +198,63 @@ export default function MenuBrowser({
   const selectedPotatoCornerSize = flavorItem ? POTATO_CORNER_SIZES[flavorItem.name] : null
   const loginHref = isGuest ? '/login' : '/orders'
 
+  function closeWelcome() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setWelcomeOpen(false)
+      return
+    }
+    setWelcomeClosing(true)
+  }
+
   return (
-    <div className={`dash${cartOpen ? ' cart-open' : ''}`}>
+    <div className={`dash${cartOpen ? ' cart-open' : ''}${welcomeClosing ? ' welcome-leaving' : ''}`}>
+      {welcomeOpen && (
+        <section
+          className={`welcome-screen${welcomeClosing ? ' closing' : ''}`}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="welcome-title"
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget && event.animationName === 'welcome-screen-out') {
+              setWelcomeOpen(false)
+              setWelcomeClosing(false)
+            }
+          }}
+        >
+          <div className="welcome-content">
+            <img className="welcome-logo" src="/logo.png" alt="De La Salle Araneta University seal" />
+            <div className="welcome-copy">
+              <p>De La Salle Araneta University</p>
+              <h1 id="welcome-title">Welcome to VMES Canteen</h1>
+              <span>Reserve your favorite meals quickly and easily.</span>
+            </div>
+            <button
+              ref={welcomeButtonRef}
+              className="welcome-start"
+              type="button"
+              onClick={closeWelcome}
+            >
+              Start Ordering <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </section>
+      )}
+      {welcomeClosing && (
+        <span className="welcome-canvas" aria-hidden="true" />
+      )}
+      <div hidden={welcomeOpen}>
+        {cartNotice && (
+          <div className="kiosk-toast" role="status" aria-live="polite">
+            <span aria-hidden="true">✓</span>
+            {cartNotice}
+          </div>
+        )}
       <header className="d-top">
         <div className="d-wrap d-top-in">
           <Link className="d-brand" href="/">
             <img src="/logo.png" alt="" />
             <span>VMES<small>Canteen Reservation System</small></span>
           </Link>
-          <nav className="d-nav" aria-label="Main">
-            <a className="active" href="#">Home</a>
-            <a href="#menu">Menu</a>
-            <a href="#about">About</a>
-            <a href="#contact">Contact</a>
-          </nav>
           {isGuest ? (
             <div className="d-auth">
               <Link className="btn-out" href="/login">Sign in</Link>
@@ -209,35 +277,55 @@ export default function MenuBrowser({
               </div>
             </div>
           )}
+          <nav className="d-nav" aria-label="Main">
+            <a className="active" href="#">Home</a>
+            <a href="#menu">Menu</a>
+            <a href="#about">About</a>
+          </nav>
         </div>
       </header>
 
       <section className="d-hero">
-        <div className="d-wrap d-hero-in">
-          <div>
-            <p>{greeting}{isGuest ? '' : ','}</p>
-            <h1>What are you craving today?</h1>
-          </div>
-          <div className="d-search">
-            <input
-              type="search"
-              placeholder="Search meals, drinks, snacks"
-              aria-label="Search menu"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+        <div className="d-wrap">
+          <div className="d-hero-in">
+            <div className="d-hero-copy">
+              <h1>What are you craving <span className="d-hero-accent">today?</span></h1>
+              <p className="d-hero-description">
+                {greeting}. Explore campus stalls, search the menu, and find your next meal.
+              </p>
+              <div className="d-search">
+                <input
+                  type="search"
+                  placeholder="Search meals, drinks, snacks"
+                  aria-label="Search menu"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </div>
+              <div className="d-hero-actions">
+                <a className="d-hero-action-primary" href="#menu">
+                  Browse menu <span aria-hidden="true">→</span>
+                </a>
+                <a className="d-hero-action-secondary" href="#special">View today&apos;s special</a>
+                <Link
+                  className="d-hero-action-secondary"
+                  href={loginHref}
+                  onClick={(event) => {
+                    if (isGuest) {
+                      event.preventDefault()
+                      setLoginOpen(true)
+                    }
+                  }}
+                >
+                  My QR code
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       <div className="d-wrap">
-        <div className="d-quick">
-          <a className="card" href="#menu"><span className="ic">🍽️</span>Reserve a meal</a>
-          <Link className="card" href={loginHref} onClick={(e) => { if (isGuest) { e.preventDefault(); setLoginOpen(true) } }}>
-            <span className="ic">▦</span>My QR code
-          </Link>
-          <a className="card" href="#delivery"><span className="ic">⏱</span>Delivery times</a>
-        </div>
         {isGuest && (
           <div className="guest-bar">
             <span>{"You're browsing as a guest. Sign in to reserve a meal."}</span>
@@ -251,70 +339,30 @@ export default function MenuBrowser({
 
       <main className="d-wrap">
         <div className="d-main">
-          <div>
-            <div className="d-head" id="menu"><h2>Where do you want to order from?</h2></div>
-            <div className="stall-pick" role="tablist" aria-label="Choose a stall">
-              {stalls.map((s) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  role="tab"
-                  className={`card stall${s.key === stall ? ' active' : ''}`}
-                  aria-selected={s.key === stall}
-                  onClick={() => setStall(s.key)}
-                >
-                  <span className="ic">{s.icon}</span>
-                  <span className="st-text"><strong>{s.name}</strong><small>{s.desc}</small></span>
-                </button>
-              ))}
+          <aside>
+            <div className="card side" id="delivery">
+              <h3>Delivery times</h3>
+              <p className="side-sub">Choose a time slot when you confirm your order.</p>
+              <div className="slots">
+                {slots.map((s) => <span className="pill" key={s.id}>{s.label}</span>)}
+                {slots.length === 0 && <span className="side-sub">No time slots available.</span>}
+              </div>
             </div>
-
-            <div className="d-head stall-head"><h3>{current.name} menu</h3></div>
-            <div className="d-menu stall-menu" role="tabpanel">
-              {visibleItems.length === 0 && (
-                <p className="sub">No items are available from this stall right now.</p>
-              )}
-              {visibleItems.map((it) => {
-                const potatoCornerSize = POTATO_CORNER_SIZES[it.name]
-                const inCart = cartQuantityForItem(it.id)
-                const outOfStock = it.stock_quantity !== null && it.stock_quantity <= inCart
-                return (
-                  <div className="card dish" key={it.id}>
-                    <div
-                      className="ph"
-                      style={it.imageUrl ? { background: `url('${it.imageUrl}') center/cover no-repeat` } : undefined}
-                    />
-                    <p className="dn">{potatoCornerSize ? `${potatoCornerSize.size} Flavored Fries` : it.name}</p>
-                    {potatoCornerSize && (
-                      <small className="dish-note">
-                        {potatoCornerSize.flavorCount} {potatoCornerSize.flavorCount === 1 ? 'flavor' : 'flavors'}
-                      </small>
-                    )}
-                    <small className="dish-stock">
-                      {it.stock_quantity === null
-                        ? 'Stock not tracked'
-                        : it.stock_quantity === 0
-                          ? 'Sold out'
-                          : `${Math.max(0, it.stock_quantity - inCart)} servings left`}
-                    </small>
-                    <div className="dp">
-                      <span>{peso(it.price)}</span>
-                      <button
-                        className="add"
-                        type="button"
-                        aria-label={potatoCornerSize
-                          ? `Choose flavors for ${potatoCornerSize.size} Flavored Fries`
-                          : `Add ${it.name} to cart`}
-                        onClick={() => addToCart(it)}
-                        disabled={outOfStock}
-                      >+</button>
-                    </div>
-                  </div>
-                )
-              })}
+            <div className="card side">
+              <h3>Order reminders</h3>
+              <ul className="remind">
+                <li>Reserve early to secure your preferred time slot.</li>
+                <li>Review your cart before confirming your order.</li>
+                <li>Keep your QR code ready for verification.</li>
+              </ul>
             </div>
+            <div className="card side side-help">
+              <h3>Need help?</h3>
+              <p>For questions about your order, please approach the canteen manager or staff.</p>
+            </div>
+          </aside>
 
-            <div className="d-special">
+            <div className="d-special" id="special">
               <div>
                 <small>TODAY&apos;S SPECIAL</small>
                 {special ? (
@@ -338,30 +386,75 @@ export default function MenuBrowser({
               </div>
               <span className="disc" />
             </div>
-          </div>
 
-          <aside>
-            <div className="card side" id="delivery">
-              <h3>Delivery times</h3>
-              <p className="side-sub">Choose a time slot when you confirm your order.</p>
-              <div className="slots">
-                {slots.map((s) => <span className="pill" key={s.id}>{s.label}</span>)}
-                {slots.length === 0 && <span className="side-sub">No time slots available.</span>}
-              </div>
+            <div className="d-head" id="menu"><h2>Where do you want to order from?</h2></div>
+            <div className="stall-pick" role="tablist" aria-label="Choose a stall">
+              {stalls.map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  role="tab"
+                  className={`card stall${s.key === stall ? ' active' : ''}`}
+                  aria-selected={s.key === stall}
+                  onClick={() => setStall(s.key)}
+                >
+                  <span className="ic">{s.icon}</span>
+                  <span className="st-text"><strong>{s.name}</strong><small>{s.desc}</small></span>
+                </button>
+              ))}
             </div>
-            <div className="card side">
-              <h3>Order reminders</h3>
-              <ul className="remind">
-                <li>Reserve early to secure your preferred time slot.</li>
-                <li>Review your cart before confirming your order.</li>
-                <li>Keep your QR code ready for verification.</li>
-              </ul>
+
+            <div className="d-head stall-head"><h3>{current.name} menu</h3></div>
+            <div className="d-menu stall-menu" role="tabpanel" key={stall}>
+              {visibleItems.length === 0 && (
+                <p className="sub">No items are available from this stall right now.</p>
+              )}
+              {visibleItems.map((it) => {
+                const potatoCornerSize = POTATO_CORNER_SIZES[it.name]
+                const inCart = cartQuantityForItem(it.id)
+                const outOfStock = it.stock_quantity !== null && it.stock_quantity <= inCart
+                return (
+                  <div className={`card dish${inCart > 0 ? ' selected' : ''}`} key={it.id}>
+                    <div className="ph">
+                      {it.imageUrl && (
+                        <span
+                          className="dish-photo"
+                          aria-hidden="true"
+                          style={{ backgroundImage: `url('${it.imageUrl}')` }}
+                        />
+                      )}
+                      {inCart > 0 && <span className="dish-check" aria-label={`${inCart} in cart`}>✓</span>}
+                    </div>
+                    <p className="dn">{potatoCornerSize ? `${potatoCornerSize.size} Flavored Fries` : it.name}</p>
+                    {potatoCornerSize && (
+                      <small className="dish-note">
+                        {potatoCornerSize.flavorCount} {potatoCornerSize.flavorCount === 1 ? 'flavor' : 'flavors'}
+                      </small>
+                    )}
+                    <small className="dish-stock" key={`${it.id}-${Math.max(0, it.stock_quantity - inCart)}`}>
+                      {it.stock_quantity === null
+                        ? 'Stock not tracked'
+                        : it.stock_quantity === 0
+                          ? 'Sold out'
+                          : `${Math.max(0, it.stock_quantity - inCart)} servings left`}
+                    </small>
+                    <div className="dp">
+                      <span>{peso(it.price)}</span>
+                      <button
+                        className="add"
+                        type="button"
+                        aria-label={potatoCornerSize
+                          ? `Choose flavors for ${potatoCornerSize.size} Flavored Fries`
+                          : `Add ${it.name} to cart`}
+                        onClick={() => addToCart(it)}
+                        disabled={outOfStock}
+                      >+</button>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
-            <div className="card side side-help">
-              <h3>Need help?</h3>
-              <p>For questions about your order, please approach the canteen manager or staff.</p>
-            </div>
-          </aside>
+
         </div>
 
         {children}
@@ -383,7 +476,7 @@ export default function MenuBrowser({
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M6 7h12l-1 13H7L6 7z" /><path d="M9 7a3 3 0 0 1 6 0" />
         </svg>
-        <span className="cart-count" hidden={count === 0}>{count}</span>
+        <span className="cart-count" key={count} hidden={count === 0}>{count}</span>
       </button>
       <div className="cart-overlay" onClick={() => setCartOpen(false)} />
       <div className="cart-panel" role="dialog" aria-label="Your cart" aria-hidden={!cartOpen}>
@@ -409,7 +502,7 @@ export default function MenuBrowser({
               </div>
               <div className="qty">
                 <button type="button" aria-label={`Decrease ${it.name}`} onClick={() => changeQty(cartItemKey(it), -1)}>−</button>
-                <b>{it.qty}</b>
+                <b key={it.qty}>{it.qty}</b>
                 <button
                   type="button"
                   aria-label={`Increase ${it.name}`}
@@ -425,7 +518,7 @@ export default function MenuBrowser({
         </ul>
         <p className="cp-empty" hidden={cart.length > 0}>Your cart is empty. Tap + on an item to add it.</p>
         <div className="cp-foot">
-          <div className="cp-total"><span>Total</span><strong>{peso(total)}</strong></div>
+          <div className="cp-total"><span>Total</span><strong key={total}>{peso(total)}</strong></div>
           <Link
             className="btn-g"
             href="/checkout"
@@ -433,7 +526,7 @@ export default function MenuBrowser({
             tabIndex={cart.length ? 0 : -1}
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: cart.length ? 1 : 0.45, pointerEvents: cart.length ? 'auto' : 'none' }}
           >
-            Continue to checkout
+            Proceed to checkout
           </Link>
         </div>
       </div>
@@ -441,28 +534,42 @@ export default function MenuBrowser({
       {addOnItem && (
         <div className="addon-modal" onClick={(event) => { if (event.target === event.currentTarget) setAddOnItem(null) }}>
           <section className="addon-box" role="dialog" aria-modal="true" aria-labelledby="addon-title">
-            <p className="addon-kicker">{addOnItem.store === 'VMES' ? 'VMES CANTEEN' : 'SIOMAI HOUSE'}</p>
+            <p className="addon-kicker">
+              {addOnItem.store === 'VMES'
+                ? 'VMES CANTEEN'
+                : addOnItem.store === 'VMES Fried Noodles'
+                  ? 'VMES FRIED NOODLES'
+                  : 'SIOMAI HOUSE'}
+            </p>
             <h3 id="addon-title">
-              {addOnItem.store === 'VMES' ? `Add extras to ${addOnItem.name}` : `Add rice to ${addOnItem.name}`}
+              {addOnItem.store === 'VMES'
+                ? `Add extras to ${addOnItem.name}`
+                : addOnItem.store === 'VMES Fried Noodles'
+                  ? `Add dimsum toppings to ${addOnItem.name}`
+                  : `Add rice to ${addOnItem.name}`}
             </h3>
             <p className="addon-description">
               {addOnItem.store === 'VMES'
                 ? 'Choose any extras for this meal. They’ll be charged per serving.'
-                : 'Rice is optional and costs ₱15.00 per serving.'}
+                : addOnItem.store === 'VMES Fried Noodles'
+                  ? 'Choose any dimsum toppings. Each topping is charged per piece.'
+                  : 'Rice is optional and costs ₱15.00 per serving.'}
             </p>
             <div className="addon-options">
-              <label className="addon-choice">
-                <span><strong>Extra rice</strong><small>₱15.00 per serving</small></span>
-                <input
-                  type="checkbox"
-                  checked={addOns.extraRice}
-                  onChange={(event) => setAddOns((currentAddOns) => ({ ...currentAddOns, extraRice: event.target.checked }))}
-                />
-              </label>
+              {addOnItem.store !== 'VMES Fried Noodles' && (
+                <label className="addon-choice">
+                  <span><strong>Extra rice</strong><small>₱15.00 per serving</small></span>
+                  <input
+                    type="checkbox"
+                    checked={addOns.extraRice}
+                    onChange={(event) => setAddOns((currentAddOns) => ({ ...currentAddOns, extraRice: event.target.checked }))}
+                  />
+                </label>
+              )}
               {addOnItem.store === 'VMES' && (
                 <>
                   <p className="addon-group-title">Drinks <small>Select any; each is charged per serving.</small></p>
-                  {drinkAddOns.map((drink) => {
+                  {drinkAddOns.filter((addOn) => addOn.store === 'VMES').map((drink) => {
                     const selected = addOns.drinks.some((selectedDrink) => selectedDrink.id === drink.id)
                     return (
                       <label className="addon-choice" key={drink.id}>
@@ -480,6 +587,31 @@ export default function MenuBrowser({
                       </label>
                     )
                   })}
+                </>
+              )}
+              {addOnItem.store === 'VMES Fried Noodles' && (
+                <>
+                  <p className="addon-group-title">Dimsum toppings <small>Select any; each is charged per piece.</small></p>
+                  {drinkAddOns
+                    .filter((addOn) => addOn.store === 'VMES Fried Noodles')
+                    .map((topping) => {
+                      const selected = addOns.drinks.some((selectedTopping) => selectedTopping.id === topping.id)
+                      return (
+                        <label className="addon-choice" key={topping.id}>
+                          <span><strong>{topping.name}</strong><small>{peso(topping.price)} per piece</small></span>
+                          <input
+                            type="checkbox"
+                            checked={selected}
+                            onChange={(event) => setAddOns((currentAddOns) => ({
+                              ...currentAddOns,
+                              drinks: event.target.checked
+                                ? [...currentAddOns.drinks, topping]
+                                : currentAddOns.drinks.filter((selectedTopping) => selectedTopping.id !== topping.id),
+                            }))}
+                          />
+                        </label>
+                      )
+                    })}
                 </>
               )}
             </div>
@@ -580,6 +712,7 @@ export default function MenuBrowser({
           </div>
         </div>
       )}
+      </div>
     </div>
   )
 }

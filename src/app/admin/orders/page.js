@@ -2,9 +2,10 @@ import { requireAdmin } from '@/lib/admin'
 import AdminNotice from '../_components/AdminNotice'
 import ReservationStatusButton from '../_components/ReservationStatusButton'
 import ConfirmDeleteButton from '../../_components/ConfirmDeleteButton'
+import OrderQrScanner from './OrderQrScanner'
 import { hideReservationFromAdmin, updateReservationStatus } from '../actions'
 
-const STORES = ['VMES', 'Siomai House', 'Potato Corner', 'Tender Juicy']
+const STORES = ['VMES', 'Siomai House', 'Potato Corner', 'Tender Juicy', 'VMES Fried Noodles']
 const STATUSES = ['pending', 'preparing', 'ready', 'collected', 'cancelled']
 const TRANSITIONS = {
   pending: ['preparing', 'cancelled'],
@@ -14,6 +15,7 @@ const TRANSITIONS = {
   cancelled: [],
 }
 const PAGE_SIZE = 20
+const ORDER_GROUP_ID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
 function filterText(value) {
   return value.replace(/[,%_()"\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100)
@@ -89,6 +91,7 @@ export default async function AdminOrdersPage({ searchParams }) {
         `customer_name.ilike.%${term}%`,
         `customer_email.ilike.%${term}%`,
       ]
+      if (ORDER_GROUP_ID_PATTERN.test(term)) searchParts.push(`order_group_id.eq.${term}`)
       if (profileIds.length) searchParts.push(`user_id.in.(${profileIds.join(',')})`)
       reservationQuery = reservationQuery.or(searchParts.join(','))
     }
@@ -126,6 +129,7 @@ export default async function AdminOrdersPage({ searchParams }) {
           `customer_name.ilike.%${term}%`,
           `customer_email.ilike.%${term}%`,
         ]
+        if (ORDER_GROUP_ID_PATTERN.test(term)) parts.push(`order_group_id.eq.${term}`)
         if (matchingProfiles?.length) parts.push(`user_id.in.(${matchingProfiles.map((item) => item.id).join(',')})`)
         correctedQuery = correctedQuery.or(parts.join(','))
       }
@@ -167,7 +171,7 @@ export default async function AdminOrdersPage({ searchParams }) {
               <p className="admin-hero-copy">Update each reservation to Received after handing the order to the customer. Customers can order again once all reservations in their order are received.</p>
             </div>
             <form className="admin-search" action="/admin/orders#orders">
-              <label className="sr-only" htmlFor="reservation-search">Search by reference, customer or email</label>
+              <label className="sr-only" htmlFor="reservation-search">Search by order QR, reservation reference, customer or email</label>
               <input type="search" id="reservation-search" name="search" defaultValue={search} placeholder="Reference / QR lookup" />
               {store && <input type="hidden" name="store" value={store} />}
               {status && <input type="hidden" name="status" value={status} />}
@@ -191,6 +195,7 @@ export default async function AdminOrdersPage({ searchParams }) {
               <p className="admin-kicker">RESERVATION QUEUE</p>
               <h2>Customer orders</h2>
               <p>Scan a customer QR code or enter its reference in the search box.</p>
+              <OrderQrScanner />
             </div>
             <span className="admin-result-count">{count ?? 0} reservations</span>
           </div>

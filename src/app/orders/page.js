@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import ConfirmDeleteButton from '../_components/ConfirmDeleteButton'
+import ReservationQrCode from '../_components/ReservationQrCode'
 import { hideOrderFromHistory } from './actions'
 import '@/styles/dashboard.css'
 
@@ -18,6 +19,12 @@ const PAYMENT_LABELS = {
   cash_on_pickup: 'Cash on pickup',
   gcash: 'GCash / Maya',
 }
+const ORDER_PROGRESS_STEPS = [
+  { status: 'pending', label: 'Placed' },
+  { status: 'preparing', label: 'Preparing' },
+  { status: 'ready', label: 'Ready' },
+  { status: 'collected', label: 'Received' },
+]
 
 function formatOrderDate(value) {
   const date = new Date(value)
@@ -39,6 +46,31 @@ function formatSchedule(date, time) {
         dateStyle: 'medium',
         timeStyle: 'short',
       })
+}
+
+function OrderProgress({ status }) {
+  if (status === 'cancelled') {
+    return <p className="order-progress-cancelled">Tracking stopped because this reservation was cancelled.</p>
+  }
+
+  const currentStep = ORDER_PROGRESS_STEPS.findIndex((step) => step.status === status)
+  if (currentStep < 0) return null
+
+  return (
+    <ol className="order-progress" aria-label={`Order progress: ${STATUS_LABELS[status] ?? status}`}>
+      {ORDER_PROGRESS_STEPS.map((step, index) => {
+        const complete = index < currentStep
+        const current = index === currentStep
+        const className = complete ? 'active' : current ? 'current' : ''
+        return (
+          <li className={className} aria-current={current ? 'step' : undefined} key={step.status}>
+            <span aria-hidden="true">{complete ? '✓' : index + 1}</span>
+            <small>{step.label}</small>
+          </li>
+        )
+      })}
+    </ol>
+  )
 }
 
 export default async function OrdersPage({ searchParams }) {
@@ -138,6 +170,9 @@ export default async function OrdersPage({ searchParams }) {
                       <span key={reservation.id}>{reservation.reference_code} · {reservation.store}</span>
                     ))}
                   </div>
+                  {rows[0].order_group_id && (
+                    <ReservationQrCode orderGroupId={rows[0].order_group_id} />
+                  )}
 
                   {rows.map((reservation) => (
                     <section className="customer-order-reservation" key={reservation.id}>
@@ -147,6 +182,7 @@ export default async function OrdersPage({ searchParams }) {
                           {STATUS_LABELS[reservation.status] ?? reservation.status}
                         </span>
                       </div>
+                      <OrderProgress status={reservation.status} />
                       <p className="customer-order-schedule">
                         {reservation.fulfillment_type === 'delivery' ? 'Delivery' : 'Pickup'} · {formatSchedule(reservation.pickup_date, reservation.pickup_time)}
                       </p>

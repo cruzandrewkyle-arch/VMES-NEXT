@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import ReservationQrCode from '../../_components/ReservationQrCode'
 
 export default function CheckoutComplete({ references, orders, isGcash }) {
   useEffect(() => {
@@ -18,12 +19,15 @@ export default function CheckoutComplete({ references, orders, isGcash }) {
       <section className="checkout-complete">
         <p className="checkout-kicker">ORDER RECEIVED</p>
         <h1>Thank you!</h1>
-        <p>Your order has been sent to the canteen. Keep your reservation reference for follow-up.</p>
+        <p>Your order has been sent to the canteen. Show the order QR code at the counter, and keep your reservation reference for follow-up.</p>
         {references[0] && (
           <div className="checkout-references">
             <strong>Reservation reference</strong>
             <span>{references[0]}</span>
           </div>
+        )}
+        {orders[0]?.orderGroupId && (
+          <ReservationQrCode orderGroupId={orders[0].orderGroupId} />
         )}
         {orders.length > 0 && (
           <div className="checkout-received-orders">

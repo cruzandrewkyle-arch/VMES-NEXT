@@ -1,3 +1,5 @@
+import './globals.css'
+
 export const metadata = {
   title: 'VMES',
   description: 'VMES Canteen Reservation System',

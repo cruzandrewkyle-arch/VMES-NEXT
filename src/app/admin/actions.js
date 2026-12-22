@@ -4,8 +4,9 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin'
 import { MENU_CATEGORIES } from '@/lib/menu-categories'
+import { ORDER_GROUP_ID_PATTERN } from '@/lib/order-qr'
 
-const STORES = ['VMES', 'Siomai House', 'Potato Corner', 'Tender Juicy']
+const STORES = ['VMES', 'Siomai House', 'Potato Corner', 'Tender Juicy', 'VMES Fried Noodles']
 const IMAGE_TYPES = new Map([
   ['image/jpeg', 'jpg'],
   ['image/png', 'png'],
@@ -170,7 +171,7 @@ export async function saveMenuItem(formData) {
   if (id) {
     const { data: existingItem, error } = await supabase
       .from('menu_items')
-      .select('image')
+      .select('image, store')
       .eq('id', id)
       .maybeSingle()
     if (error) {
@@ -355,4 +356,34 @@ export async function updateReservationStatus(formData) {
   if (Number.isSafeInteger(page) && page > 1) params.set('page', String(page))
   const returnPath = params.size ? `/admin/orders?${params.toString()}` : '/admin/orders'
   notify(returnPath, 'reservation-updated', '#orders')
+}
+
+export async function receiveOrderGroup(orderGroupId) {
+  const { supabase } = await requireAdmin()
+  if (typeof orderGroupId !== 'string' || !ORDER_GROUP_ID_PATTERN.test(orderGroupId)) {
+    return { notice: 'reservation-invalid' }
+  }
+
+  const { data, error } = await supabase.rpc('admin_receive_order_group', {
+    p_order_group_id: orderGroupId,
+  })
+
+  if (error) {
+    console.error('Admin order QR receive failed:', error.message)
+    return {
+      notice: error.message.toLowerCase().includes('not ready')
+        ? 'order-not-ready'
+        : error.message.toLowerCase().includes('not found')
+          ? 'order-not-found'
+          : 'order-receive-failed',
+    }
+  }
+
+  if (data !== 'received' && data !== 'already_received') {
+    console.error('Admin order QR receive returned an unexpected result.')
+    return { notice: 'order-receive-failed' }
+  }
+
+  refreshOrderPages()
+  return { notice: data === 'already_received' ? 'order-already-received' : 'order-received' }
 }

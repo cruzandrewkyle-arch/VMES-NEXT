@@ -29,6 +29,12 @@ To restore only Potato Corner's Regular and Tera fries without resetting its oth
 
 To add the Tender Juicy stall and its breakfast, hotdog, and sandwich menu, apply [`supabase/migrations/20261127002000_add_tender_juicy_store.sql`](./supabase/migrations/20261127002000_add_tender_juicy_store.sql) first, then [`supabase/migrations/20261127003000_tender_juicy_menu_and_orders.sql`](./supabase/migrations/20261127003000_tender_juicy_menu_and_orders.sql). The second migration seeds or updates its 20 items and enables admin editing and customer checkout for the new stall.
 
+To add VMES Fried Noodles and its pictured noodle and dimsum menu, apply [`supabase/migrations/20261222000000_add_vmes_fried_noodles_store.sql`](./supabase/migrations/20261222000000_add_vmes_fried_noodles_store.sql). It adds the store, enables menu administration, seeds four noodle meals and six dimsum topping options, plus 4-piece Siomai and Sharksfin as standalone meals. If the original migration has already been applied, apply [`supabase/migrations/20261222010000_fried_noodles_dimsum_meals.sql`](./supabase/migrations/20261222010000_fried_noodles_dimsum_meals.sql) to move those two 4-piece items from add-ons to meals. Iced Tea, Siopao Asado, other standalone dimsum orders, and rice-topping orders are excluded.
+
+If the 4-piece Siomai or Sharksfin meals were mistakenly moved to the VMES Canteen store, apply [`supabase/migrations/20261222020000_restore_fried_noodles_items.sql`](./supabase/migrations/20261222020000_restore_fried_noodles_items.sql) to return them to VMES Fried Noodles.
+
+Apply [`supabase/migrations/20261222030000_fix_admin_menu_item_save.sql`](./supabase/migrations/20261222030000_fix_admin_menu_item_save.sql) to enable menu item saves with stock quantities. It also restores misplaced 4-piece Siomai and Sharksfin meals to VMES Fried Noodles.
+
 To set up VMES drink extras, apply [`supabase/migrations/20261127000000_vmes_drinks_menu.sql`](./supabase/migrations/20261127000000_vmes_drinks_menu.sql), then [`supabase/migrations/20261127001000_vmes_drink_extras.sql`](./supabase/migrations/20261127001000_vmes_drink_extras.sql). The drinks appear as selectable add-ons when adding a VMES meal, not as standalone menu items. Customers can select multiple drinks per meal; each is charged per serving. Bottled water (big) is ₱25 and small is ₱20. Soda in Can, Bottled Soda, and the old un-sized bottled-water item are hidden.
 
 VMES items in the customer menu also offer optional extra rice (+₱15) per serving.
@@ -57,7 +63,9 @@ Apply [`supabase/migrations/20261122000000_customer_checkout.sql`](./supabase/mi
 
 Apply [`supabase/migrations/20261215000000_delivery_only_time_slots.sql`](./supabase/migrations/20261215000000_delivery_only_time_slots.sql) to set delivery-only times to 10:00 AM and 2:30 PM. Pickup time is entered directly and must be between 7:30 AM and 5:00 PM.
 
-Customers may have only one active order at a time. The order history is available from **My orders**; once every reservation in a checkout is marked **Received** by staff, the customer can place another order. Cancelled orders also release the ordering lock.
+Customers may have only one active order at a time. In **My orders**, customers can track each reservation as it moves from **Placed** through **Preparing** and **Ready** to **Received**. Once every reservation in a checkout is marked **Received** by staff, the customer can place another order. Cancelled orders also release the ordering lock.
+
+Each checkout has a unique order QR on its receipt and in **My orders**. Apply [`supabase/migrations/20261222190400_admin_receive_order_group.sql`](./supabase/migrations/20261222190400_admin_receive_order_group.sql) before using the counter scanner. Staff can scan the QR from **Admin → Order management** to mark every reservation in that checkout **Received** once all are **Ready**. Camera permission is required, and staff can still search by reservation reference.
 
 You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
 
