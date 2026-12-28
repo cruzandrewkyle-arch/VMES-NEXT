@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import LogoutButton from '../logout-button'
+import InstallAppButton from './InstallAppButton'
 
 const KEY = 'vmes_cart'
 const EXTRA_RICE_PRICE = 15
@@ -255,28 +256,31 @@ export default function MenuBrowser({
             <img src="/logo.png" alt="" />
             <span>VMES<small>Canteen Reservation System</small></span>
           </Link>
-          {isGuest ? (
-            <div className="d-auth">
-              <Link className="btn-out" href="/login">Sign in</Link>
-              <Link className="btn-g" href="/register">Register</Link>
-            </div>
-          ) : (
-            <div className="d-user" tabIndex={0}>
-              <span className="avatar">{(profile?.full_name ?? '?').charAt(0).toUpperCase()}</span>
-              <span className="who">
-                <strong>{profile?.full_name}</strong>
-                <small>{profile?.account_type}</small>
-              </span>
-              <span className="caret">▾</span>
-              <div className="u-dd">
-                <Link href="/orders">My orders</Link>
-                {!canOrder && <Link href="/verify-id">Submit DLSAU ID</Link>}
-                <div onClick={() => { try { localStorage.removeItem(KEY) } catch {} }}>
-                  <LogoutButton className="out" />
+          <div className="d-top-actions">
+            <InstallAppButton />
+            {isGuest ? (
+              <div className="d-auth">
+                <Link className="btn-out" href="/login">Sign in</Link>
+                <Link className="btn-g" href="/register">Register</Link>
+              </div>
+            ) : (
+              <div className="d-user" tabIndex={0}>
+                <span className="avatar">{(profile?.full_name ?? '?').charAt(0).toUpperCase()}</span>
+                <span className="who">
+                  <strong>{profile?.full_name}</strong>
+                  <small>{profile?.account_type}</small>
+                </span>
+                <span className="caret">▾</span>
+                <div className="u-dd">
+                  <Link href="/orders">My orders</Link>
+                  {!canOrder && <Link href="/verify-id">Submit DLSAU ID</Link>}
+                  <div onClick={() => { try { localStorage.removeItem(KEY) } catch {} }}>
+                    <LogoutButton className="out" />
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
           <nav className="d-nav" aria-label="Main">
             <a className="active" href="#">Home</a>
             <a href="#menu">Menu</a>
@@ -384,7 +388,6 @@ export default function MenuBrowser({
                   <p>No special today</p>
                 )}
               </div>
-              <span className="disc" />
             </div>
 
             <div className="d-head" id="menu"><h2>Where do you want to order from?</h2></div>

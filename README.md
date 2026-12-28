@@ -57,6 +57,12 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Install VMES as an app
+
+VMES is an installable Progressive Web App. The site header's **Get the app** button opens the browser's install prompt when supported, or provides the device-specific steps to add VMES to the home screen. The installed app opens the same live site, so an internet connection is required for menus, accounts, and reservations. The service worker does not cache private or personalized pages.
+
+Deployments must use HTTPS for browser installation; `localhost` is supported for local development. App icons and manifest metadata are in `public/icons` and `src/app/manifest.js`.
+
 ## Customer checkout
 
 Apply [`supabase/migrations/20261122000000_customer_checkout.sql`](./supabase/migrations/20261122000000_customer_checkout.sql) to the same Supabase project before enabling customer checkout. It adds campus pickup/delivery and payment details to reservations and a database-validated order function. Customers choose an active time slot and use a `@dlsau.edu.ph` email. GCash payments use the QR shown at checkout and on order confirmation; payments are manually verified by canteen staff, not processed by the app.
