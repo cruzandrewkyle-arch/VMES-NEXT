@@ -26,7 +26,7 @@ export default async function AdminMenuPage({ searchParams }) {
   if (Number.isSafeInteger(editId) && editId > 0) {
     let result = await supabase
       .from('menu_items')
-      .select('id, name, price, store, image, stock_quantity, is_available, is_special, category')
+      .select('id, name, price, store, image, stock_quantity, is_available, category')
       .eq('id', editId)
       .eq('is_addon', false)
       .maybeSingle()
@@ -34,7 +34,7 @@ export default async function AdminMenuPage({ searchParams }) {
       categorySchemaAvailable = false
       result = await supabase
         .from('menu_items')
-        .select('id, name, price, store, image, stock_quantity, is_available, is_special')
+        .select('id, name, price, store, image, stock_quantity, is_available')
         .eq('id', editId)
         .eq('is_addon', false)
         .maybeSingle()
@@ -47,10 +47,9 @@ export default async function AdminMenuPage({ searchParams }) {
     let query = supabase
       .from('menu_items')
       .select(includeCategory
-        ? 'id, name, price, store, image, stock_quantity, is_available, is_special, category'
-        : 'id, name, price, store, image, stock_quantity, is_available, is_special')
+        ? 'id, name, price, store, image, stock_quantity, is_available, category'
+        : 'id, name, price, store, image, stock_quantity, is_available')
       .eq('is_addon', false)
-      .order('is_special', { ascending: false })
       .order('store')
       .order('name')
     if (store) query = query.eq('store', store)
@@ -86,7 +85,6 @@ export default async function AdminMenuPage({ searchParams }) {
   if (addOnResult.error) throw addOnResult.error
   const addOnItems = addOnResult.data ?? []
   const availableCount = items.filter((item) => item.is_available).length
-  const specialCount = items.filter((item) => item.is_special).length
   const today = new Date().toLocaleDateString('en-US', {
     timeZone: 'Asia/Manila',
     weekday: 'long',
@@ -110,7 +108,6 @@ export default async function AdminMenuPage({ searchParams }) {
           <section className="admin-stats" aria-label="Menu summary">
             <article className="admin-stat"><span className="admin-stat-icon">▤</span><span className="admin-stat-value">{items.length}</span><span className="admin-stat-label">Menu items</span></article>
             <article className="admin-stat"><span className="admin-stat-icon">✓</span><span className="admin-stat-value">{availableCount}</span><span className="admin-stat-label">Shown to customers</span></article>
-            <article className="admin-stat"><span className="admin-stat-icon">✦</span><span className="admin-stat-value">{specialCount}</span><span className="admin-stat-label">Today’s special</span></article>
             <a className="admin-stat menu-add-shortcut" href="#menu-form"><span className="admin-stat-icon">+</span><span className="admin-stat-value">Add item</span><span className="admin-stat-label">Create a menu item</span></a>
           </section>
         </div>
@@ -180,7 +177,6 @@ export default async function AdminMenuPage({ searchParams }) {
             </div>
             <div className="menu-options">
               <label className="menu-check"><input type="checkbox" name="is_available" defaultChecked={editItem?.is_available ?? true} /><span>Show on customer menu and allow orders</span></label>
-              <label className="menu-check"><input type="checkbox" name="is_special" defaultChecked={editItem?.is_special ?? false} /><span>Set as today’s special</span></label>
             </div>
             <button className="menu-primary-button" type="submit">{editItem ? 'Save changes' : 'Add menu item'}</button>
           </form>
@@ -207,22 +203,20 @@ export default async function AdminMenuPage({ searchParams }) {
                 <col className="menu-col-price" />
                 <col className="menu-col-stock" />
                 <col className="menu-col-availability" />
-                <col className="menu-col-special" />
                 <col className="menu-col-actions" />
               </colgroup>
-              <thead><tr><th>ITEM</th><th>IMAGE</th><th>STORE</th>{categorySchemaAvailable && <th>CATEGORY</th>}<th>PRICE</th><th>STOCK</th><th>AVAILABILITY</th><th>SPECIAL</th><th>ACTIONS</th></tr></thead>
+              <thead><tr><th>ITEM</th><th>IMAGE</th><th>STORE</th>{categorySchemaAvailable && <th>CATEGORY</th>}<th>PRICE</th><th>STOCK</th><th>AVAILABILITY</th><th>ACTIONS</th></tr></thead>
               <tbody>
-                {items.length === 0 && <tr><td className="admin-empty" colSpan={categorySchemaAvailable ? 9 : 8}>{search || store ? 'No menu items match these filters.' : 'No menu items found. Add your first item above.'}</td></tr>}
+                {items.length === 0 && <tr><td className="admin-empty" colSpan={categorySchemaAvailable ? 8 : 7}>{search || store ? 'No menu items match these filters.' : 'No menu items found. Add your first item above.'}</td></tr>}
                 {items.map((item) => (
                   <tr key={item.id}>
                     <td><strong className="menu-item-name">{item.name}</strong></td>
-                    <td>{item.image ? <Image unoptimized width={44} height={44} className="menu-table-image" src={menuImageUrl(item.image)} alt="" /> : <span className="menu-not-special">—</span>}</td>
+                    <td>{item.image ? <Image unoptimized width={44} height={44} className="menu-table-image" src={menuImageUrl(item.image)} alt="" /> : <span className="menu-muted">—</span>}</td>
                     <td><span className="menu-store-badge">{item.store}</span></td>
                     {categorySchemaAvailable && <td>{item.category || 'Uncategorized'}</td>}
                     <td className="menu-price">₱{Number(item.price).toFixed(2)}</td>
-                    <td>{item.stock_quantity === null ? <span className="menu-not-special">Not tracked</span> : <strong>{item.stock_quantity} servings</strong>}</td>
+                    <td>{item.stock_quantity === null ? <span className="menu-muted">Not tracked</span> : <strong>{item.stock_quantity} servings</strong>}</td>
                     <td><span className={`admin-status-badge status-${item.is_available ? 'active' : 'inactive'}`}><i />{item.is_available ? 'Available' : 'Sold out'}</span></td>
-                    <td>{item.is_special ? <span className="menu-special-badge">Today’s special</span> : <span className="menu-not-special">—</span>}</td>
                     <td>
                       <div className="menu-row-actions">
                         <Link className="menu-edit-button" href={`/admin/menu?edit=${item.id}${filterQuery ? `&${filterQuery}` : ''}#menu-form`}>Edit</Link>
@@ -232,13 +226,6 @@ export default async function AdminMenuPage({ searchParams }) {
                           <input type="hidden" name="store" value={store} />
                           <input type="hidden" name="search" value={search} />
                           <button className="menu-toggle-button" type="submit">{item.is_available ? 'Mark sold out' : 'Make available'}</button>
-                        </form>
-                        <form action={changeMenuItem}>
-                          <input type="hidden" name="id" value={item.id} />
-                          <input type="hidden" name="action" value="toggle_special" />
-                          <input type="hidden" name="store" value={store} />
-                          <input type="hidden" name="search" value={search} />
-                          <button className="menu-toggle-button special-toggle" type="submit">{item.is_special ? 'Remove special' : 'Set special'}</button>
                         </form>
                         <form action={changeMenuItem}>
                           <input type="hidden" name="id" value={item.id} />
@@ -285,7 +272,7 @@ export default async function AdminMenuPage({ searchParams }) {
                               </select>
                               <button className="admin-save-button" type="submit">Save</button>
                             </form>
-                          ) : <span className="menu-not-special">Uncategorized</span>}
+                          ) : <span className="menu-muted">Uncategorized</span>}
                         </td>
                       </tr>
                     ))}

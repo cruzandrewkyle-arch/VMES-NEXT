@@ -39,10 +39,13 @@ export default function AdminHeader({ profile, email }) {
             )
           })}
         </nav>
-        <div className="admin-user">
+        <div className="admin-user d-user" tabIndex={0} aria-label="Administrator profile menu">
           <span className="avatar">{initial}</span>
           <span className="user-info"><strong>{name}</strong><small>Administrator</small></span>
-          <LogoutButton className="admin-logout" />
+          <span className="caret" aria-hidden="true">▾</span>
+          <div className="u-dd">
+            <LogoutButton className="out" />
+          </div>
         </div>
       </div>
     </header>

@@ -130,7 +130,6 @@ export default async function OrdersPage({ searchParams }) {
     <main className="customer-orders-page">
       <header className="checkout-header">
         <Link href="/" className="checkout-back">&larr; Back to menu</Link>
-        <span>VMES <small>Canteen Reservation System</small></span>
       </header>
       <div className="customer-orders-wrap">
         <p className="checkout-kicker">ORDER HISTORY</p>

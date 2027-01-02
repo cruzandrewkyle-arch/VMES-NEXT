@@ -25,7 +25,8 @@ body:has(.admin-dash) { margin: 0; }
 
 .admin-hero {
   padding-top: 42px;
-  --hero-overlap: 46px;
+  --hero-overlap: 0px;
+  padding-bottom: 32px;
 }
 
 .admin-hero .hero-top { padding-bottom: 32px; }
@@ -220,22 +221,115 @@ body:has(.admin-dash) { margin: 0; }
 @media (max-width: 860px) {
   .admin-user .user-info { display: none; }
   .admin-user .avatar { width: 40px; height: 40px; flex-basis: 40px; }
-  .admin-hero { --hero-overlap: 0px; }
+  .admin-dash .admin-hero {
+    --hero-overlap: 0px;
+    padding-bottom: 32px;
+  }
+  .admin-dash .admin-hero .admin-stats { margin-bottom: 0; }
   .admin-search { flex: none; width: 100%; }
   .admin-hero .hero-top { padding-bottom: 26px; }
   .admin-content { padding-top: 30px; }
 }
 
 @media (max-width: 600px) {
+  .admin-overview {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .admin-overview .container {
+    width: 100%;
+    max-width: 100%;
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+  .admin-overview .hero-top {
+    width: 100%;
+  }
+  .admin-overview .admin-search {
+    max-width: 100%;
+  }
+  .admin-overview .admin-stats {
+    width: 100%;
+  }
+  .admin-overview-content {
+    width: 100%;
+    max-width: 100%;
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+  .admin-overview-content .admin-user-panel {
+    width: 100%;
+  }
+  .admin-overview-content .admin-table-wrap {
+    overflow: visible;
+  }
+  .admin-overview-content .admin-user-table {
+    display: block;
+  }
+  .admin-overview-content .admin-user-table thead {
+    display: none;
+  }
+  .admin-overview-content .admin-user-table tbody {
+    display: block;
+  }
+  .admin-overview-content .admin-user-table tbody tr {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+    padding: 12px 16px;
+    border-top: 1px solid #edf2ee;
+  }
+  .admin-overview-content .admin-user-table td {
+    display: block;
+    min-width: 0;
+    padding: 4px 0 !important;
+    border: 0;
+    white-space: normal;
+  }
+  .admin-overview-content .admin-user-table td:first-child,
+  .admin-overview-content .admin-user-table td:nth-child(3),
+  .admin-overview-content .admin-user-table td:nth-child(8) {
+    grid-column: 1 / -1;
+  }
+  .admin-overview-content .admin-user-table td:nth-child(2)::before,
+  .admin-overview-content .admin-user-table td:nth-child(4)::before,
+  .admin-overview-content .admin-user-table td:nth-child(5)::before,
+  .admin-overview-content .admin-user-table td:nth-child(6)::before,
+  .admin-overview-content .admin-user-table td:nth-child(7)::before {
+    display: block;
+    margin-bottom: 3px;
+    color: #87938b;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: .06em;
+  }
+  .admin-overview-content .admin-user-table td:nth-child(2)::before { content: 'ID NUMBER'; }
+  .admin-overview-content .admin-user-table td:nth-child(4)::before { content: 'ACCOUNT TYPE'; }
+  .admin-overview-content .admin-user-table td:nth-child(5)::before { content: 'ROLE'; }
+  .admin-overview-content .admin-user-table td:nth-child(6)::before { content: 'STATUS'; }
+  .admin-overview-content .admin-user-table td:nth-child(7)::before { content: 'JOINED'; }
+  .admin-overview-content .admin-user-cell {
+    min-width: 0;
+  }
+  .admin-overview-content .admin-user-details strong,
+  .admin-overview-content .admin-user-details small {
+    max-width: 220px;
+  }
+  .admin-overview-content .admin-row-actions,
+  .admin-overview-content .admin-role-form {
+    flex-wrap: wrap;
+  }
   .admin-user { gap: 6px; }
-  .admin-user .avatar { display: none; }
+  .admin-user .avatar { display: flex; width: 32px; height: 32px; flex-basis: 32px; font-size: 13px; }
   .admin-logout { font-size: 11px; }
   .admin-hero { padding-top: 28px; }
   .admin-hero h1 { font-size: 2rem; }
   .admin-hero-copy { font-size: 13px; }
   .admin-search input { height: 52px; padding: 0 19px; }
-  .admin-stats { gap: 10px; }
-  .admin-stat { min-height: 88px; grid-template-columns: 40px 1fr; padding: 12px; border-radius: 16px; }
+  .admin-stats { gap: 12px; }
+  .admin-stat { min-height: 88px; grid-template-columns: 40px 1fr; padding: 12px 14px; border-radius: 16px; }
   .admin-stat-icon { width: 34px; height: 34px; border-radius: 11px; font-size: 17px; }
   .admin-stat-value { font-size: 21px; }
   .admin-stat-label { font-size: 10px; }
@@ -253,6 +347,31 @@ body:has(.admin-dash) { margin: 0; }
   .admin-footer { font-size: 10px; }
   .orders-table th:first-child, .orders-table td:first-child { padding-left: 16px; }
   .orders-date-filter { width: 100%; }
+  .orders-panel .admin-filters label { min-width: 0; }
+  .orders-panel .admin-filters label:nth-of-type(3) { flex: 0 1 calc(58% - 5px); }
+  .orders-panel .admin-filters select,
+  .orders-panel .orders-date-filter {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .orders-panel .orders-date-filter {
+    text-align: center;
+    line-height: 38px;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .orders-panel .admin-filter-button {
+    box-sizing: border-box;
+    flex: 0 1 calc(42% - 5px);
+    width: auto;
+    min-width: 0;
+    padding: 0 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
 }
 
   .sales-report-panel { margin-bottom: 10px; }
@@ -294,5 +413,17 @@ body:has(.admin-dash) { margin: 0; }
     .sales-report-actions .admin-filters { flex: 1 1 100%; padding: 0; }
     .sales-report-download { width: 100%; }
     .sales-report-panel .admin-filters label { flex: 1 1 100%; }
+    .sales-report-panel .orders-date-filter {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      margin: 0;
+      text-align: center;
+      line-height: 38px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
     .sales-report-auto-note { padding-right: 16px; padding-left: 16px; }
   }

@@ -4,15 +4,10 @@ import { createClient } from '@/lib/supabase/server'
 
 export const requireAdmin = cache(async function requireAdmin() {
   const supabase = await createClient()
-  const { data, error: authError } = await supabase.auth.getClaims()
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
 
   if (authError) throw authError
-  const userId = data?.claims?.sub
-  if (typeof userId !== 'string') redirect('/login')
-  const user = {
-    id: userId,
-    email: typeof data.claims.email === 'string' ? data.claims.email : '',
-  }
+  if (!user) redirect('/login')
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')

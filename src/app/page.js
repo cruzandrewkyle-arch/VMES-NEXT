@@ -20,10 +20,9 @@ export default async function Home({ searchParams }) {
   const [itemsRes, drinksRes, deliverySlotsRes, profileRes, verificationRes] = await Promise.all([
     supabase
       .from('menu_items')
-      .select('id, name, price, store, image, stock_quantity, is_special')
+      .select('id, name, price, store, image, stock_quantity')
       .eq('is_available', true)
       .eq('is_addon', false)
-      .order('is_special', { ascending: false })
       .order('name'),
     supabase
       .from('menu_items')
@@ -60,11 +59,6 @@ export default async function Home({ searchParams }) {
     label: formatSlot(s.slot_time),
   }))
 
-  const specialItem = items.find((i) => i.is_special) ?? null
-  const special = specialItem
-    ? { ...specialItem, stallName: STALLS.find((s) => s.key === specialItem.store)?.name ?? specialItem.store }
-    : null
-
   const hour = Number(
     new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', hour12: false })
   ) % 24
@@ -75,7 +69,6 @@ export default async function Home({ searchParams }) {
       stalls={STALLS}
       items={items}
       drinkAddOns={drinkAddOns}
-      special={special}
       slots={slots}
       greeting={greeting}
       isGuest={!user}

@@ -79,17 +79,13 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="auth-page">
+    <div className="auth-page login-page">
       <div className="auth-card">
         <aside className="auth-side">
           <Link className="logo" href="/">
             <span className="logo-badge"><img src="/logo.png" alt="" /></span>
             <span className="logo-text">VMES<small>Canteen Reservation System</small></span>
           </Link>
-          <div>
-            <h2>Welcome back</h2>
-            <p>Log in to reserve your meal, choose a pickup time, and get your QR code for the canteen.</p>
-          </div>
           <div className="auth-motto">For God and Country</div>
         </aside>
 

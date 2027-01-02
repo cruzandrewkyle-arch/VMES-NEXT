@@ -47,7 +47,7 @@ const cartItemKey = (item) =>
   ])
 
 export default function MenuBrowser({
-  stalls, items, drinkAddOns, special, slots, greeting, isGuest, skipWelcome, profile, canOrder, idReviewStatus, idReviewError, loadError, footer, children,
+  stalls, items, drinkAddOns, slots, greeting, isGuest, skipWelcome, profile, canOrder, idReviewStatus, idReviewError, loadError, footer, children,
 }) {
   const [stall, setStall] = useState(stalls[0].key)
   const [query, setQuery] = useState('')
@@ -310,7 +310,6 @@ export default function MenuBrowser({
                 <a className="d-hero-action-primary" href="#menu">
                   Browse menu <span aria-hidden="true">→</span>
                 </a>
-                <a className="d-hero-action-secondary" href="#special">View today&apos;s special</a>
                 <Link
                   className="d-hero-action-secondary"
                   href={loginHref}
@@ -366,30 +365,6 @@ export default function MenuBrowser({
             </div>
           </aside>
 
-            <div className="d-special" id="special">
-              <div>
-                <small>TODAY&apos;S SPECIAL</small>
-                {special ? (
-                  <>
-                    <p>{special.name}</p>
-                    <small style={{ display: 'block', marginBottom: 16, color: '#D5E8DC' }}>
-                      {special.stallName} · {peso(special.price)}
-                    </small>
-                    <button
-                      className="btn-g"
-                      type="button"
-                      onClick={() => addToCart(special)}
-                      disabled={special.stock_quantity !== null && cartQuantityForItem(special.id) >= special.stock_quantity}
-                    >
-                      Reserve now
-                    </button>
-                  </>
-                ) : (
-                  <p>No special today</p>
-                )}
-              </div>
-            </div>
-
             <div className="d-head" id="menu"><h2>Where do you want to order from?</h2></div>
             <div className="stall-pick" role="tablist" aria-label="Choose a stall">
               {stalls.map((s) => (
@@ -420,10 +395,10 @@ export default function MenuBrowser({
                   <div className={`card dish${inCart > 0 ? ' selected' : ''}`} key={it.id}>
                     <div className="ph">
                       {it.imageUrl && (
-                        <span
+                        <img
                           className="dish-photo"
-                          aria-hidden="true"
-                          style={{ backgroundImage: `url('${it.imageUrl}')` }}
+                          alt=""
+                          src={it.imageUrl}
                         />
                       )}
                       {inCart > 0 && <span className="dish-check" aria-label={`${inCart} in cart`}>✓</span>}

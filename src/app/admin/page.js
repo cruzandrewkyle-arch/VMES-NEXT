@@ -97,7 +97,7 @@ export default async function AdminPage({ searchParams }) {
 
   return (
     <>
-      <section className="hero admin-hero" id="overview">
+      <section className="hero admin-hero admin-overview" id="overview">
         <div className="container">
           <div className="hero-top">
             <div className="hero-text">
@@ -129,7 +129,7 @@ export default async function AdminPage({ searchParams }) {
         </div>
       </section>
 
-      <main className="container admin-content">
+      <main className="container admin-content admin-overview-content">
         <AdminNotice notice={params.notice} />
         <section className="admin-user-panel" id="users">
           <div className="admin-panel-heading">

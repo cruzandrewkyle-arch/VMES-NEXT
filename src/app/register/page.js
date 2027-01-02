@@ -497,17 +497,13 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="auth-page">
+    <div className="auth-page register-page">
       <div className="auth-card">
         <aside className="auth-side">
           <Link className="logo" href="/">
             <span className="logo-badge"><img src="/logo.png" alt="" /></span>
             <span className="logo-text">VMES<small>Canteen Reservation System</small></span>
           </Link>
-          <div>
-            <h2>Register for canteen meal reservations</h2>
-            <p>Open to De La Salle Araneta University students, faculty, and staff. Reserve your meal, select a pickup time, and present your QR code at the canteen.</p>
-          </div>
           <div className="auth-motto">For God and Country</div>
         </aside>
 

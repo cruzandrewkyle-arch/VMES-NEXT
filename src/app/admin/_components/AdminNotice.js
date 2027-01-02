@@ -19,7 +19,6 @@ const MESSAGES = {
   'category-invalid': ['error', 'The selected menu item or category is invalid.'],
   'category-update-failed': ['error', 'The menu category could not be updated. Check the menu category migrations and try again.'],
   'category-not-found': ['error', 'That menu item was not found. Refresh and try again.'],
-  'item-unavailable': ['error', 'Make the item available before setting it as today’s special.'],
   'action-invalid': ['error', 'The requested menu action is invalid.'],
   'action-failed': ['error', 'The menu item could not be updated. Check the admin workspace migration.'],
   'reservation-updated': ['success', 'Reservation status updated.'],

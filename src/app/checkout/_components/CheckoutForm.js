@@ -252,27 +252,36 @@ export default function CheckoutForm({ deliverySlots, today, currentTime, initia
                 {availableDeliverySlots.map((slot) => <option key={slot.value} value={slot.value}>{slot.label}</option>)}
               </select>
             ) : (
-              <input
-                name="pickup_time"
-                type="time"
-                required
-                min={pickupDate === today ? nextMinute(manilaTime) : '07:30'}
-                max="17:00"
-                step="60"
-                value={pickupTime}
-                onFocus={refreshManilaTime}
-                onChange={(event) => changePickupTime(event.target.value)}
-              />
+              <div className={`checkout-time-control${!pickupTime ? ' checkout-time-empty' : ''}`}>
+                <input
+                  name="pickup_time"
+                  type="time"
+                  required
+                  min={pickupDate === today && pickupTimesRemainToday ? nextMinute(manilaTime) : '07:30'}
+                  max="17:00"
+                  step="60"
+                  disabled={!pickupTimesRemainToday}
+                  value={pickupTime}
+                  onFocus={refreshManilaTime}
+                  onChange={(event) => changePickupTime(event.target.value)}
+                />
+                {!pickupTime && (
+                  <span className="checkout-time-placeholder" aria-hidden="true">
+                    {pickupTimesRemainToday ? 'Choose a pickup time' : 'Choose a future date'}
+                  </span>
+                )}
+              </div>
             )}
             {fulfillment === 'pickup' && (
-              <small>Enter a time from 7:30 AM to 5:00 PM. 10:00 AM and 2:30 PM are delivery-only.</small>
+              <small>
+                {pickupTimesRemainToday
+                  ? 'Enter a time from 7:30 AM to 5:00 PM. 10:00 AM and 2:30 PM are delivery-only.'
+                  : 'No pickup times remain today. Choose a future date.'}
+              </small>
             )}
           </label>
         </div>
         {pickupTimeError && <p className="checkout-error" role="alert">{pickupTimeError}</p>}
-        {fulfillment === 'pickup' && !pickupTimesRemainToday && (
-          <p className="checkout-note">No pickup times remain today. Choose a future date.</p>
-        )}
         {fulfillment === 'delivery' && !availableDeliverySlots.length && (
           <p className="checkout-note">No delivery times remain on this date. Choose a future date.</p>
         )}

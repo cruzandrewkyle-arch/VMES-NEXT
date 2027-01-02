@@ -40,7 +40,6 @@ export default async function CheckoutPage() {
       <main className="checkout-page">
         <header className="checkout-header">
           <Link href="/" className="checkout-back">&larr; Back to menu</Link>
-          <span>VMES <small>Canteen Reservation System</small></span>
         </header>
         <section className="checkout-empty">
           <h2>ID approval required</h2>
@@ -79,7 +78,6 @@ export default async function CheckoutPage() {
     <main className="checkout-page">
       <header className="checkout-header">
         <Link href="/" className="checkout-back">&larr; Back to menu</Link>
-        <span>VMES <small>Canteen Reservation System</small></span>
       </header>
       <div className="checkout-wrap">
         <p className="checkout-kicker">FINAL STEP</p>

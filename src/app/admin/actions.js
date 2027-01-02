@@ -149,7 +149,6 @@ export async function saveMenuItem(formData) {
   const categoryValue = formData.get('category')
   const categorySubmitted = typeof categoryValue === 'string'
   const isAvailable = formData.get('is_available') === 'on'
-  const isSpecial = formData.get('is_special') === 'on'
   const removeImage = formData.get('remove_image') === 'on'
   const file = formData.get('image')
   const id = idText ? Number(idText) : null
@@ -162,7 +161,6 @@ export async function saveMenuItem(formData) {
     || (stockText && (!/^\d{1,7}$/.test(stockText) || !Number.isSafeInteger(stockQuantity)))
     || !STORES.includes(store)
     || (categorySubmitted && categoryValue !== '' && !MENU_CATEGORIES.includes(categoryValue))
-    || (isSpecial && !isAvailable)
     || (removeImage && file instanceof File && file.size > 0)) {
     notify(menuReturnPath(returnSearch, returnStore), 'item-invalid', '#menu-form')
   }
@@ -202,7 +200,6 @@ export async function saveMenuItem(formData) {
     p_image: image,
     p_stock_quantity: stockQuantity,
     p_is_available: isAvailable,
-    p_is_special: isSpecial,
   })
 
   if (error) {
@@ -307,7 +304,7 @@ export async function changeMenuItem(formData) {
   const search = formText(formData, 'search').slice(0, 100)
 
   if (!Number.isSafeInteger(id) || id < 1
-    || !['delete_item', 'toggle_available', 'toggle_special'].includes(action)) {
+    || !['delete_item', 'toggle_available'].includes(action)) {
     notify(menuReturnPath(search, store), 'action-invalid', '#menu-list')
   }
 
@@ -318,7 +315,7 @@ export async function changeMenuItem(formData) {
 
   if (error) {
     console.error('Admin menu action failed:', error.message)
-    notify(menuReturnPath(search, store), error.message.includes('Make the item available') ? 'item-unavailable' : 'action-failed', '#menu-list')
+    notify(menuReturnPath(search, store), 'action-failed', '#menu-list')
   }
 
   if (action === 'delete_item') await removeManagedMenuImage(supabase, removedImage)

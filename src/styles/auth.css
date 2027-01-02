@@ -13,6 +13,7 @@
 }
 
 .auth-page, .auth-page * { box-sizing: border-box; }
+.auth-page p { text-align: justify; text-align-last: left; }
 
 .auth-page {
   margin: 0;
@@ -279,6 +280,33 @@
   .mobile-logo { display: block; width: 64px; height: 64px; object-fit: contain; border-radius: 50%; }
   .two-col { flex-direction: column; }
   .auth-form h1 { font-size: 30px; }
+
+  .login-page,
+  .register-page {
+    background-attachment: scroll;
+    background-position: center top;
+    background-image:
+      linear-gradient(rgba(244, 250, 246, 0.22), rgba(244, 250, 246, 0.22)),
+      url("/bg-building.jpg");
+  }
+  .login-page .auth-card,
+  .register-page .auth-card {
+    min-height: 100vh;
+    min-height: 100svh;
+    background: transparent;
+  }
+  .login-page .auth-side,
+  .register-page .auth-side { display: none; }
+  .login-page .auth-form,
+  .register-page .auth-form {
+    flex: 1;
+    padding: 24px 22px 32px;
+    background: rgba(255, 255, 255, 0.68);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .login-page .mobile-logo,
+  .register-page .mobile-logo { display: block; }
 }
 
 .auth-page, .auth-page * { box-sizing: border-box; }

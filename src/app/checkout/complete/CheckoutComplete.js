@@ -76,6 +76,9 @@ export default function CheckoutComplete({ references, orders, isGcash }) {
         ) : (
           <p className="checkout-note">No online payment was charged.</p>
         )}
+        <button className="checkout-primary checkout-download" type="button" onClick={() => window.print()}>
+          Save receipt as PDF
+        </button>
         <Link className="checkout-primary" href="/">Back to menu</Link>
       </section>
     </main>
